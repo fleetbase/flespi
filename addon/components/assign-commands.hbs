@@ -1,0 +1,14 @@
+<div class="h-48 overflow-y-scroll">
+    <div class="w-full">
+        {{#each this.columnsCommand as |column|}}
+            <InputGroup>
+                <Checkbox
+                    @value={{column.value}}
+                    @label={{column.schema.title}}
+                    @onToggle={{fn this.selectColumn column}}
+                    @helpText={{column.helpText}}
+                />
+            </InputGroup>
+        {{/each}}
+    </div>
+</div>

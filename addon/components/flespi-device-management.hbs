@@ -1,0 +1,54 @@
+<div class="p-4">
+    <div class="mb-5 flex">
+        <Button @type="primary" @text="Add a new device" @icon="plus" @onClick={{this.createDevice}}/>
+    </div>
+
+    <div class="space-y-4">
+        {{#each this.devices as |device|}}
+            <ContentPanel
+                @title={{concat device.device_name " [ " device.device_id " ]"}}
+                @open={{false}}
+                @pad={{true}}
+                @panelBodyClass="bg-white dark:bg-gray-900"
+                @actionButtons={{array
+                    (hash type="default" icon="edit" size="xs" text="Assign Commands" onClick=(fn this.assignCommands device))
+                    (hash type="default" icon="edit" size="xs" text="Send Command" onClick=(fn this.sendCommand device))
+                    (hash type="default" icon="trash" size="xs" text="Remove Device" onClick=(fn this.deleteDevice device))
+                }}
+            >
+                <div class="dark:bg-gray-800 bg-gray-100 rounded-lg px-4 py-2 border border-gray-300 dark:border-gray-700">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                        <div class="flex flex-row items-center">
+                            <div class="font-bold mr-2 text-black dark:text-white">Device Name:</div>
+                            <ClickToCopy class="truncate text-gray-800 dark:text-gray-100" alt={{n-a device.device_name}}>{{n-a device.device_name}}</ClickToCopy>
+                        </div>
+                        <div class="flex flex-row items-center">
+                            <div class="font-bold mr-2 text-black dark:text-white">Device ID:</div>
+                            <ClickToCopy class="truncate text-gray-800 dark:text-gray-100" alt={{n-a device.device_id}}>{{n-a device.device_id}}</ClickToCopy>
+                        </div>
+                        <div class="flex flex-row items-center">
+                            <div class="font-bold mr-2 text-black dark:text-white">Serial Number:</div>
+                            <ClickToCopy class="truncate text-gray-800 dark:text-gray-100" ald={{n-a device.serial_number}}>{{n-a device.serial_number}}</ClickToCopy>
+                        </div>
+                        <div class="flex flex-row items-center">
+                            <div class="font-bold mr-2 text-black dark:text-white">Location:</div>
+                            <div class="truncate text-gray-800 dark:text-gray-100" alt={{n-a device.device_location}}>{{n-a device.device_location}}</div>
+                        </div>
+                    </div>
+                </div>
+                {{#if device.has_fields}}
+                    <div class="px-4 py-2 mt-4">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                            {{#each-in device.fields as |property details|}}
+                                <div class="flex flex-row items-center">
+                                    <div class="font-bold mr-2 text-black dark:text-white">{{details.name}}:</div>
+                                    <div class="truncate text-gray-800 dark:text-gray-100" alt={{get-dot-prop device.data property}}>{{n-a (get-dot-prop device.data property)}}</div>
+                                </div>
+                            {{/each-in}}
+                        </div>
+                    </div>
+                {{/if}}
+            </ContentPanel>
+        {{/each}}
+    </div>
+</div>

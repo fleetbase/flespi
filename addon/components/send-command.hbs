@@ -1,0 +1,92 @@
+<div class="fleetbase-power-select dark:text-white {{@wrapperClass}}">
+    <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{this.selected}} @searchField="schema.title" @onChange={{this.selectCommand}} @options={{this.columnsCommand}} @triggerClass="form-select form-input {{@triggerClass}}" @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}} @placeholder={{or @placeholder "Select command..."}} ...attributes as |command|>
+        <span class="mr-1">{{command.schema.title}}</span>
+    </PowerSelect>
+    <Input @type="hidden" class="hidden" @value={{@value}} aria-label="Command Value" data-county={{@value}} {{did-insert this.listenForInputChanges}} />
+
+
+    {{#if (and (eq this.selected.schema.type "object") (eq this.selected.schema.properties.length 0))}}
+        <div class="pt-4">No Parameter</div>
+    {{else}}
+        <div class="pt-4">
+            {{#each-in this.selected.schema.properties as |key property|}}
+                {{#if (eq property.type "string")}}
+                    <div class="input-group">
+                        <InputLabel @labelText={{property.title}} @helpText={{property.title}} />
+                        <Input @value="" {{on "change" (fn this.selectProperty key property.title)}}  @type="text" class="w-full form-input" placeholder={{property.title}} />
+                    </div>
+                {{else if (eq property.type "boolean")}}
+                    <InputGroup>
+                        <Checkbox
+                            @value={{property.default}}
+                            @label={{property.title}}
+                            @onToggle={{fn this.selectProperty key property.title}}
+                            @helpText={{property.title}}
+                        />
+                    </InputGroup>
+                {{else if (eq property.type "integer")}}
+                    {{#if (and property.x-view-enum-labels property.enum)}}
+                        <div class="pb-4">
+                            <InputLabel @labelText={{property.title}} @helpText={{property.title}} />
+                            <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @searchField="" @onChange={{fn this.selectProperty key property.x-view-enum-labels}} @options={{property.x-view-enum-labels}} @triggerClass="form-select form-input {{@triggerClass}}" @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}} @placeholder={{or @placeholder property.title}} ...attributes as |command|>
+                                <span class="mr-1">{{command}}</span>
+                            </PowerSelect>
+                        </div>
+                    {{else }}
+                        <div class="input-group">
+                            <InputLabel @labelText={{property.title}} @helpText={{property.title}} />
+                            <Input @value="1"  @type="number" class="w-full form-input" placeholder={{property.title}} min={{property.minimum}} max={{property.maximum}} />
+                        </div>
+                    {{/if}}
+                {{else if (eq property.x-view-type "buttontoggle")}}
+                    <InputGroup>
+                        <Checkbox
+                            @value={{true}}
+                            @label={{property.title}}
+                            {{!-- @onToggle={{fn this.selectColumn column}} --}}
+                            @helpText={{property.title}}
+                        />
+                    </InputGroup>
+                    {{#each property.anyOf as |anyOfProperty|}}
+                        {{#if (eq anyOfProperty.type "object")}}
+                                {{#each-in anyOfProperty.properties as |key objectProperty|}}
+                                    {{#if (eq objectProperty.type "boolean")}}
+                                        {{#if  (eq objectProperty.readOnly true)}}
+                                             <div>
+                                                {{anyOfProperty.title}} 
+                                            </div>
+                                        {{else}}
+                                            <InputGroup>
+                                                <Checkbox
+                                                    @value={{property.default}}
+                                                    @label={{property.title}}
+                                                    {{!-- @onToggle={{fn this.selectColumn column}} --}}
+                                                    @helpText={{property.title}}
+                                                />
+                                            </InputGroup>
+                                        {{/if}}
+                                    {{else if (eq objectProperty.type "integer")}}
+                                        {{#if (and objectProperty.x-view-enum-labels objectProperty.enum)}}
+                                            <div class="pb-4">
+                                                <InputLabel @labelText={{objectProperty.title}} @helpText={{objectProperty.title}} />
+                                                <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @searchField="" @onChange={{this.selectCommand}} @options={{objectProperty.x-view-enum-labels}} @triggerClass="form-select form-input {{@triggerClass}}" @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}} @placeholder={{or @placeholder objectProperty.title}} ...attributes as |command|>
+                                                    <span class="mr-1">{{command}}</span>
+                                                </PowerSelect>
+                                            </div>
+                                        {{else }}
+                                            <div class="input-group">
+                                                <InputLabel @labelText={{objectProperty.title}} @helpText={{objectProperty.title}} />
+                                                <Input @value="1"  @type="number" class="w-full form-input" placeholder={{objectProperty.title}} min={{objectProperty.minimum}} max={{objectProperty.maximum}} />
+                                            </div>
+                                        {{/if}}
+                                    {{/if}}
+                                 {{/each-in}}
+                        {{/if}}
+                    {{/each}}
+                {{/if}}
+            {{/each-in}}
+        </div>
+
+    {{/if}}
+    
+</div>

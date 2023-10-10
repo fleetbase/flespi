@@ -1,0 +1,20 @@
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+    <div class="modal-body-container">
+        <div class="input-group">
+            <label>
+                Select device
+            </label>
+            <FlespiDeviceSelect @onDeviceSelected={{@options.onDeviceSelected}} class="w-full form-input form-select form-datalist" @value={{@options.vehicle.vehicle_devices}} placeholder="Device" />
+        </div>
+        <div class="input-group">
+            <label>
+                Select device location
+            </label>
+            <div class="fleetbase-power-select">
+                <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{@options.selectedDeviceLocation}} @searchField="name" @options={{@options.deviceLocations}} @onChange={{@options.onSelectDeviceLocation}} @triggerClass="form-select form-input" @dropdownClass="ember-model-select__dropdown" @placeholder="Select device location..." as |location|>
+                    <span>{{location.name}} - {{location.description}}</span>
+                </PowerSelect>
+            </div>
+        </div>
+    </div>
+</Modal::Default>
