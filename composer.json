@@ -55,6 +55,7 @@
         }
     },
     "config": {
+        "vendor-dir": "./server_vendor",
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
