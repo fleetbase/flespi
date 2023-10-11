@@ -19,6 +19,20 @@ export default class FlespiEngine extends Engine {
     setupExtension = function (app, engine, universe) {
         // register device management component to the vehicle panel component registry
         universe.registerMenuItem('component:vehicle-panel', 'Flespi', { component: FlespiDeviceManagement, registerComponentToEngine: '@fleetbase/fleetops-engine', icon: 'hard-drive' });
+
+        // register context menu item to assign command
+        universe.registerMenuItem('contextmenu:vehicle', 'Assign Commands', {
+            onClick: (vehicle) => {
+                // assign commands code
+            },
+        });
+        
+        // register context menu item to send command
+        universe.registerMenuItem('contextmenu:vehicle', 'Send Command', {
+            onClick: (vehicle) => {
+                // send command code
+            },
+        });
     };
 }
 
