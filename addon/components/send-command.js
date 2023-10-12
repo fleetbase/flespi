@@ -11,7 +11,7 @@ export default class SendCommandComponent extends Component {
 
     constructor() {
         super(...arguments);
-        const deviceCommand = this.args.value.find((item) => item.hasOwnProperty('device_command'))?.device_command;
+        const deviceCommand = this.args.value.device_command;
         if (deviceCommand) {
             this.columnsCommand = deviceCommand;
         }

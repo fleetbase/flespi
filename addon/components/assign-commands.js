@@ -17,7 +17,7 @@ export default class AssignCommandsComponent extends Component {
     }
 
     @action async fetchData() {
-        const commands = this.device.meta.find(item => item.hasOwnProperty('commands'))?.commands;
+        const commands = this.device.meta.commands;
         if (commands) {
             this.columnsCommand = commands;
         } else {
@@ -43,7 +43,7 @@ export default class AssignCommandsComponent extends Component {
             }
         }
 
-        const deviceCommand = this.device.meta.find(item => item.hasOwnProperty('device_command'))?.device_command;
+        const deviceCommand = this.device.meta.device_command;
         if (deviceCommand) {
             this.selectedCommands = deviceCommand;
             this.selectedCommands.forEach(element => {
