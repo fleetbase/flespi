@@ -22,8 +22,13 @@ export default class SendCommandComponent extends Component {
         return this.selected.schema.properties[key]['x-view-enum-labels'][index];
     }
 
-    @action handleAnyOfProperty(key, element) {
-        const property = this.selected.schema.properties[key];
+    @action handleAnyOfProperty(key, parentKey, value) {
+        if (typeof value == 'string' || typeof value == 'number') {
+            this.dataPayload[parentKey][key] = parseFloat(value);
+        } else {
+            this.dataPayload[parentKey][key] = parseFloat(value.target.value);
+        }
+        console.log(this.dataPayload);
     }
 
     @action selectProperty(key, element, value) {
@@ -33,7 +38,6 @@ export default class SendCommandComponent extends Component {
             switch (property.type) {
                 case 'integer':
                     if (typeof element == 'string') {
-                        data = parseFloat(value.target.value);
                     } else {
                         const indexValue = element.findIndex((item) => item === value);
                         const enumValues = property.enum;

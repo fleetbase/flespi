@@ -17,14 +17,14 @@ export default class AssignCommandsComponent extends Component {
     }
 
     @action async fetchData() {
-        const commands = this.device.meta.find(item => item.hasOwnProperty('commands'))?.commands;
+        const commands = this.device.meta.find((item) => item.hasOwnProperty('commands'))?.commands;
         if (commands) {
             this.columnsCommand = commands;
         } else {
             try {
                 const data = await this.fetch.get(
                     'devices/commands/all',
-                    { "device_type": this.device.device_type },
+                    { device_type: this.device.device_type },
                     {
                         namespace: 'flespi/int/v1',
                     }
@@ -43,11 +43,11 @@ export default class AssignCommandsComponent extends Component {
             }
         }
 
-        const deviceCommand = this.device.meta.find(item => item.hasOwnProperty('device_command'))?.device_command;
+        const deviceCommand = this.device.meta.find((item) => item.hasOwnProperty('device_command'))?.device_command;
         if (deviceCommand) {
             this.selectedCommands = deviceCommand;
-            this.selectedCommands.forEach(element => {
-                const index = this.columnsCommand.findIndex(column => column.name === element.name);
+            this.selectedCommands.forEach((element) => {
+                const index = this.columnsCommand.findIndex((column) => column.name === element.name);
 
                 if (index !== -1) {
                     this.columnsCommand[index].value = true;

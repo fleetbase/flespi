@@ -71,7 +71,7 @@
                     {{#each property.anyOf as |anyOfProperty|}}
                         {{#if (eq this.anyOfCheck anyOfProperty.properties.enable.default)}}
                             {{#if (eq anyOfProperty.type "object")}}
-                                {{#each-in anyOfProperty.properties as |key objectProperty|}}
+                                {{#each-in anyOfProperty.properties as |objectPropertyKey objectProperty|}}
                                     {{#if (eq objectProperty.type "boolean")}}
                                         {{#if (eq objectProperty.readOnly true)}}
                                             <div>
@@ -82,8 +82,7 @@
                                                 <Checkbox
                                                     @value={{property.default}}
                                                     @label={{property.title}}
-                                                    {{!-- @onToggle={{fn this.selectColumn
-                    column}} --}}
+                                                    {{!-- @onToggle={{fn this.selectColumncolumn}} --}}
                                                     @helpText={{property.title}}
                                                 />
                                             </InputGroup>
@@ -113,7 +112,7 @@
                                                 <InputLabel @labelText={{objectProperty.title}} @helpText={{objectProperty.title}} />
                                                 <Input
                                                     @value=""
-                                                    {{on "change" (fn this.selectProperty key property.title)}}
+                                                    {{on "change" (fn this.handleAnyOfProperty objectPropertyKey key)}}
                                                     @type="number"
                                                     class="w-full form-input"
                                                     placeholder={{objectProperty.title}}
