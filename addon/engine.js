@@ -36,7 +36,7 @@ export default class FlespiEngine extends Engine {
         });
 
         // when the vehicle contextmenu is created for a vehicle then register device commands
-        universe.on('contextmenu:vehicle.created', (vehicle, contextmenuItems, layer) => {
+        universe.on('contextmenu:vehicle.created', ({ vehicle, contextmenuItems, layer }, contextmenuService) => {
             // register menu item for each command
             if (isArray(vehicle.devices)) {
                 contextmenuItems = [
@@ -50,16 +50,7 @@ export default class FlespiEngine extends Engine {
                 ];
 
                 // rebind menu items to layer
-                later(
-                    this,
-                    () => {
-                        layer.unbindContextMenu().bindContextMenu({
-                            contextmenu: true,
-                            contextmenuItems,
-                        });
-                    },
-                    100
-                );
+                contextmenuService.rebindContextMenu(layer, contextmenuItems);
             }
         });
     };
