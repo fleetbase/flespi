@@ -54,7 +54,7 @@
                         <div class="input-group">
                             <InputLabel @labelText={{property.title}} @helpText={{property.title}} />
                             <Input
-                                @value=""
+                                @value={{property.minimum}}
                                 {{on "change" (fn this.selectProperty key property.title)}}
                                 @type="number"
                                 class="w-full form-input"
@@ -96,7 +96,7 @@
                                                     @renderInPlace={{true}}
                                                     @searchEnabled={{true}}
                                                     @searchField=""
-                                                    @onChange={{fn this.selectProperty key property.x-view-enum-labels}}
+                                                    @onChange={{fn this.handleAnyOfProperty objectPropertyKey key}}
                                                     @options={{objectProperty.x-view-enum-labels}}
                                                     @triggerClass="form-select form-input {{@triggerClass}}"
                                                     @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}}
@@ -111,7 +111,7 @@
                                             <div class="input-group">
                                                 <InputLabel @labelText={{objectProperty.title}} @helpText={{objectProperty.title}} />
                                                 <Input
-                                                    @value=""
+                                                    @value={{objectProperty.minimum}}
                                                     {{on "change" (fn this.handleAnyOfProperty objectPropertyKey key)}}
                                                     @type="number"
                                                     class="w-full form-input"

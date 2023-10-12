@@ -267,8 +267,8 @@ export default class FlespiDeviceManagementComponent extends Component {
     }
 
     @action assignCommands(device) {
-        this.selectedColumn = device.meta.find((item) => item.hasOwnProperty('device_command'))?.device_command ?? [];
-        this.commands = device.meta.find((item) => item.hasOwnProperty('commands'))?.commands ?? [];
+        this.selectedColumn = device.meta.device_command ?? [];
+        this.commands = device.meta.commands ?? [];
 
         this.modalsManager.show('modals/assign-commands-form', {
             title: 'Assign Commands',
@@ -292,7 +292,7 @@ export default class FlespiDeviceManagementComponent extends Component {
             confirm: (modal, done) => {
                 modal.startLoading();
 
-                device.set('meta', [{ device_command: this.selectedColumn }, { commands: this.commands }]);
+                device.set('meta', { device_command: this.selectedColumn, commands: this.commands });
 
                 return device
                     .save()

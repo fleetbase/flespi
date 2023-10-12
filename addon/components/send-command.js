@@ -11,7 +11,7 @@ export default class SendCommandComponent extends Component {
 
     constructor() {
         super(...arguments);
-        const deviceCommand = this.args.value.find((item) => item.hasOwnProperty('device_command'))?.device_command;
+        const deviceCommand = this.args.value.device_command;
         if (deviceCommand) {
             this.columnsCommand = deviceCommand;
         }
@@ -53,10 +53,31 @@ export default class SendCommandComponent extends Component {
                     break;
 
                 default:
-                    if (property.anyOf) {
-                        data = {
-                            enable: value,
-                        };
+                    if (property.anyOf && property.anyOf.length > 0) {
+                        let anyOfData = {};
+                        let objectIndex;
+                        property.anyOf.map((item, index) => {
+                            if (item.properties.enable.default == value) {
+                                objectIndex = index;
+                            }
+                        });
+                        if (objectIndex != undefined) {
+                            const objectProperties = property.anyOf[objectIndex].properties;
+                            Object.keys(objectProperties).forEach((key) => {
+                                switch (objectProperties[key].type) {
+                                    case 'boolean':
+                                        anyOfData[key] = objectProperties[key].default;
+                                        break;
+                                    case 'integer':
+                                        anyOfData[key] = objectProperties[key].minimum;
+                                        break;
+
+                                    default:
+                                        break;
+                                }
+                            });
+                        }
+                        data = anyOfData;
                         this.anyOfCheck = value;
                     }
                     break;
