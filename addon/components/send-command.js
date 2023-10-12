@@ -7,6 +7,7 @@ export default class SendCommandComponent extends Component {
     @tracked selected;
     @tracked value;
     @tracked dataPayload = {};
+    @tracked anyOfCheck = false;
 
     constructor() {
         super(...arguments);
@@ -16,15 +17,29 @@ export default class SendCommandComponent extends Component {
         }
     }
 
+    @action handlePowerSelect(key) {
+        const index = this.dataPayload[key];
+        return this.selected.schema.properties[key]['x-view-enum-labels'][index];
+    }
+
+    @action handleAnyOfProperty(key, element) {
+        const property = this.selected.schema.properties[key];
+    }
+
     @action selectProperty(key, element, value) {
         const property = this.selected.schema.properties[key];
         if (property) {
             let data;
             switch (property.type) {
                 case 'integer':
-                    const indexValue = element.findIndex((item) => item === value);
-                    const enumValues = property.enum;
-                    data = enumValues[indexValue];
+                    if (typeof element == 'string') {
+                        data = parseFloat(value.target.value);
+                    } else {
+                        const indexValue = element.findIndex((item) => item === value);
+                        const enumValues = property.enum;
+                        data = enumValues[indexValue];
+                    }
+
                     break;
                 case 'string':
                     data = value.target.value;
@@ -36,15 +51,16 @@ export default class SendCommandComponent extends Component {
                 default:
                     if (property.anyOf) {
                         data = {
-                            enable: false,
+                            enable: value,
                         };
+                        this.anyOfCheck = value;
                     }
                     break;
             }
 
             this.dataPayload[key] = data;
         }
-
+        console.log(this.dataPayload);
         if (typeof this.args.onCommandProperties === 'function') {
             this.args.onCommandProperties(this.dataPayload);
         }
@@ -52,12 +68,19 @@ export default class SendCommandComponent extends Component {
 
     @action setUpDataPayload() {
         this.dataPayload = {};
-        if (this.selected.schema.required) {
-            this.selected.schema.required.forEach((item) => {
-                const data = {};
-                data[item] = null;
-                this.dataPayload = data;
+        if (this.selected.schema.properties) {
+            Object.keys(this.selected.schema.properties).forEach((key) => {
+                let value;
+                if (this.selected.schema.properties[key] && this.selected.schema.properties[key].default) {
+                    value = this.selected.schema.properties[key].default;
+                } else if (this.selected.schema.properties[key] && this.selected.schema.properties[key].anyOf) {
+                    value = {
+                        enable: false,
+                    };
+                }
+                this.dataPayload[key] = value;
             });
+            console.log('===', this.dataPayload);
         }
     }
 
