@@ -2,7 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
-import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
+import getFlespiDeviceFields from '@fleetbase/flespi-engine/utils/get-flespi-device-fields';
 
 export default class FlespiDeviceManagementComponent extends Component {
     @service store;
@@ -10,11 +10,9 @@ export default class FlespiDeviceManagementComponent extends Component {
     @service notifications;
     @service fetch;
     @service hostRouter;
+    @service universe;
+
     @tracked devices = [];
-    @tracked selectedColumn = [];
-    @tracked selectedCommand;
-    @tracked commands;
-    @tracked commandProperties;
     @tracked deviceLocations = [
         {
             name: 'Left Front Door',
@@ -140,8 +138,17 @@ export default class FlespiDeviceManagementComponent extends Component {
 
     constructor() {
         super(...arguments);
-        this.loadDevicesForVehicle();
+        this.injectFlespiService();
+        this.flespi.loadDevicesForVehicle(this.args.vehicle.id).then((devices) => {
+            console.log(devices);
+            this.devices = devices;
+        });
     }
+
+    injectFlespiService() {
+        this.flespi = this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi');
+    }
+
 
     @action loadDevicesForVehicle() {
         this.store.query('vehicle-device', { vehicle_uuid: this.args.vehicle.id }).then((devices) => {
@@ -198,6 +205,7 @@ export default class FlespiDeviceManagementComponent extends Component {
             },
         });
     }
+
     @action deleteDevice(device) {
         this.modalsManager.confirm({
             title: `Delete Device (${device.device_name})`,
@@ -209,7 +217,6 @@ export default class FlespiDeviceManagementComponent extends Component {
                     .destroyRecord()
                     .then(() => {
                         this.notifications.success(`Device (${device.device_name}) has been deleted.`);
-                        this.devices.removeObject(device);
                         return this.hostRouter.refresh().finally(() => {
                             done();
                         });
@@ -217,93 +224,6 @@ export default class FlespiDeviceManagementComponent extends Component {
                     .catch((error) => {
                         this.notifications.serverError(error);
                         modal.stopLoading();
-                    });
-            },
-        });
-    }
-
-    @action sendCommand(device) {
-        this.modalsManager.show('modals/send-command-form', {
-            title: 'Send Command',
-            acceptButtonText: 'Send',
-            acceptButtonIcon: 'save',
-            modalClass: 'modal-sm',
-            device,
-            onCommandSelected: (command) => {
-                this.selectedCommand = command;
-                this.commandProperties = {};
-            },
-            onCommandProperties: (properties) => {
-                this.commandProperties = properties;
-            },
-            confirm: async (modal, done) => {
-                modal.startLoading();
-                const data = {
-                    device_id: device.device_id,
-                    command_name: this.selectedCommand.name,
-                    command_properties: this.commandProperties,
-                };
-
-                const results = await this.fetch
-                    .post('devices/send-command', data, {
-                        namespace: 'flespi/int/v1',
-                    })
-                    .catch((error) => {
-                        modal.stopLoading();
-                        this.notifications.serverError(error, 'Unable to send the command.');
-                    });
-
-                modal.done().then(() => {
-                    if (results?.result?.length > 0) {
-                        this.notifications.success(`Send command (${this.selectedCommand.label || 'Untitled'}) success.`);
-                        return this.hostRouter.refresh();
-                    } else {
-                        modal.stopLoading();
-                        this.notifications.serverError(results?.errors[0]?.reason, 'Unable to send the command.');
-                    }
-                });
-            },
-        });
-    }
-
-    @action assignCommands(device) {
-        this.selectedColumn = device.meta.device_command ?? [];
-        this.commands = device.meta.commands ?? [];
-
-        this.modalsManager.show('modals/assign-commands-form', {
-            title: 'Assign Commands',
-            acceptButtonText: 'Save Changes',
-            acceptButtonIcon: 'save',
-            modalClass: 'modal-sm',
-            device,
-            selectCommands: (column) => {
-                if (!device.meta) {
-                    device.meta = {};
-                }
-                if (column.value === true) {
-                    this.selectedColumn.pushObject(column);
-                } else {
-                    this.selectedColumn = this.selectedColumn.filter((col) => col.name !== column.name);
-                }
-            },
-            setCommands: (commands) => {
-                this.commands = commands;
-            },
-            confirm: (modal, done) => {
-                modal.startLoading();
-
-                device.set('meta', { device_command: this.selectedColumn, commands: this.commands });
-
-                return device
-                    .save()
-                    .then((device) => {
-                        this.notifications.success(`Assign Commands (${device.device_name} [${device.device_id}]) added to vehicle devices.`);
-                        return this.hostRouter.refresh().finally(() => {
-                            done();
-                        });
-                    })
-                    .catch((error) => {
-                        this.notifications.serverError(error);
                     });
             },
         });

@@ -5,6 +5,7 @@ import { action } from '@ember/object';
 import { guidFor } from '@ember/object/internals';
 
 export default class FespiDeviceSelectComponent extends Component {
+    @service universe;
     @service fetch;
     @tracked devices = [];
     @tracked selected;
@@ -14,28 +15,20 @@ export default class FespiDeviceSelectComponent extends Component {
 
     constructor() {
         super(...arguments);
-        this.fetchDevicesFromApi();
+        this.injectFlespiService();
+        this.setupComponent();
     }
 
-    @action fetchDevicesFromApi() {
-        this.fetch
-            .get(
-                'devices',
-                {},
-                {
-                    namespace: 'flespi/int/v1',
-                }
-            )
-            .then((data) => {
-                this.devices = data.result;
+    injectFlespiService() {
+        this.flespi = this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi');
+    }
 
-                if (this.args.value) {
-                    this.selected = this.findDevice(this.args.value);
-                }
-            })
-            .finally(() => {
-                this.isLoading = false;
-            });
+    @action async setupComponent() {
+        this.devices = await this.flespi.getAllDevices();
+        if (this.args.value) {
+            this.selected = this.findDevice(this.args.value);
+        }
+        this.isLoading = false;
     }
 
     @action changed(value) {
