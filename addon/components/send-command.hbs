@@ -6,6 +6,7 @@
         @searchField="schema.title"
         @onChange={{this.selectCommand}}
         @options={{this.columnsCommand}}
+        @selected={{@selected}}
         @triggerClass="form-select form-input {{@triggerClass}}"
         @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}}
         @placeholder={{or @placeholder "Select command..."}}

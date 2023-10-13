@@ -1,7 +1,7 @@
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action, } from '@ember/object';
+import { action } from '@ember/object';
 import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
 
 export default class FlespiService extends Service {
@@ -10,8 +10,6 @@ export default class FlespiService extends Service {
     @service notifications;
     @service fetch;
     @service hostRouter;
-
-
     @tracked selectedColumn = [];
     @tracked selectedCommand;
     @tracked commands;
@@ -20,19 +18,25 @@ export default class FlespiService extends Service {
     @action async loadDevicesForVehicle(vehicleUuid) {
         let responseDevices = [];
 
-        await this.store.query('vehicle-device', { vehicle_uuid: vehicleUuid })
-            .then((devices) => {
-                responseDevices = devices.toArray().map(function (device) {
-                    device.fields = getFlespiDeviceFields(device.device_type);
-                    device.has_fields = Object.keys(device.fields).length > 0;
-                    return device;
-                });
+        await this.store.query('vehicle-device', { vehicle_uuid: vehicleUuid }).then((devices) => {
+            responseDevices = devices.toArray().map(function (device) {
+                device.fields = getFlespiDeviceFields(device.device_type);
+                device.has_fields = Object.keys(device.fields).length > 0;
+                return device;
             });
+        });
 
         return responseDevices;
     }
 
-    @action sendCommand(device) {
+    @action sendCommand(device, options = {}) {
+        // hotfix set default command
+        if (options.command) {
+            this.selectedCommand = options.command;
+        }
+
+        console.log('default selectedCommand', this.selectedCommand);
+
         this.modalsManager.show('modals/send-command-form', {
             title: 'Send Command',
             acceptButtonText: 'Send',
@@ -40,6 +44,7 @@ export default class FlespiService extends Service {
             modalClass: 'modal-sm',
             device,
             onCommandSelected: (command) => {
+                console.log('onCommandSelected', command);
                 this.selectedCommand = command;
                 this.commandProperties = {};
             },
@@ -145,9 +150,13 @@ export default class FlespiService extends Service {
 
     async getAllDevices() {
         try {
-            const response = await this.fetch.get('devices', {}, {
-                namespace: 'flespi/int/v1',
-            });
+            const response = await this.fetch.get(
+                'devices',
+                {},
+                {
+                    namespace: 'flespi/int/v1',
+                }
+            );
 
             if (response && response.result) {
                 return response.result;
