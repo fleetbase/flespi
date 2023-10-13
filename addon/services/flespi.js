@@ -9,6 +9,7 @@ export default class FlespiService extends Service {
     @service modalsManager;
     @service notifications;
     @service fetch;
+    @service hostRouter;
 
 
     @tracked selectedColumn = [];
@@ -65,7 +66,7 @@ export default class FlespiService extends Service {
                 modal.done().then(() => {
                     if (results?.result?.length > 0) {
                         this.notifications.success(`Send command (${this.selectedCommand.label || 'Untitled'}) success.`);
-                        // return this.hostRouter.refresh();
+                        return this.hostRouter.refresh();
                     } else {
                         modal.stopLoading();
                         this.notifications.serverError(results?.errors[0]?.reason, 'Unable to send the command.');
@@ -107,9 +108,9 @@ export default class FlespiService extends Service {
                     .save()
                     .then((device) => {
                         this.notifications.success(`Assign Commands (${device.device_name} [${device.device_id}]) added to vehicle devices.`);
-                        // return this.hostRouter.refresh().finally(() => {
-                        //     done();
-                        // });
+                        return this.hostRouter.refresh().finally(() => {
+                            done();
+                        });
                         done();
                     })
                     .catch((error) => {

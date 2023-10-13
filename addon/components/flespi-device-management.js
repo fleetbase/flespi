@@ -140,7 +140,6 @@ export default class FlespiDeviceManagementComponent extends Component {
         super(...arguments);
         this.injectFlespiService();
         this.flespi.loadDevicesForVehicle(this.args.vehicle.id).then((devices) => {
-            console.log(devices);
             this.devices = devices;
         });
     }
