@@ -12,7 +12,7 @@
         ...attributes
         as |command|
     >
-        <span class="mr-1">{{command.schema.title}}</span>
+        <span class="mr-1">{{command.schema.title}} [{{command.name}}]</span>
     </PowerSelect>
     <Input @type="hidden" class="hidden" @value={{@value}} aria-label="Command Value" data-county={{@value}} {{did-insert this.listenForInputChanges}} />
 

@@ -4,7 +4,7 @@
             <InputGroup>
                 <Checkbox
                     @value={{column.value}}
-                    @label={{column.schema.title}}
+                    @label={{(concat column.schema.title " [" column.name "]")}}
                     @onToggle={{fn this.selectColumn column}}
                     @helpText={{column.helpText}}
                 />
