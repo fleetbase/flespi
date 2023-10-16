@@ -5,6 +5,7 @@ import config from './config/environment';
 import services from '@fleetbase/ember-core/exports/services';
 import { isArray } from '@ember/array';
 import FlespiDeviceManagement from './components/flespi-device-management';
+import getVehicleCommands from './utils/get-vehicle-commands';
 
 const { modulePrefix } = config;
 const externalRoutes = ['console', 'extensions'];
@@ -25,17 +26,18 @@ export default class FlespiEngine extends Engine {
             // get the flespi service
             const flespiService = engine.lookup('service:flespi');
 
-            // get vehicle devices
-            const devices = vehicle.devices;
+            // get all commands for vehicle
+            const commands = getVehicleCommands(vehicle);
 
-            if (isArray(devices)) {
+            // insert commands to context menu
+            if (isArray(commands)) {
                 contextmenuItems = [
                     ...contextmenuItems,
-                    ...devices.map((device) => {
+                    ...commands.map((command) => {
                         return {
-                            text: `Send Command: ${device.device_name}`,
+                            text: `${command.device.device_name}: ${command.schema.title}`,
                             callback: () => {
-                                return flespiService.sendCommand(device);
+                                return flespiService.sendCommand(command.device);
                             },
                         };
                     }),
