@@ -1,0 +1,17 @@
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+    <div class="px-4">
+        <InputGroup @name="Select device">
+            <Select @value={{@option.selectedDevice}} @options={{@options.vehicle.devices}} @optionLabel="device_name" @optionValue="id" @placeholder="Select device" @onSelect={{@options.onDeviceSelection}} class="w-full" />
+        </InputGroup>
+        {{#if @options.commands}}
+        <div class="overflow-y-scroll h-48 p-1">
+        <InputGroup @name="Select commands to assign">
+        {{#each @options.commands as |command|}}
+            <div>
+                <Checkbox @value={{includes command.name @options.selectedCommandNames}} @label={{concat command.schema.title " [" command.name "]"}} @onToggle={{fn @options.onCommandSelected command}} @helpText={{command.helpText}} />
+            </div>
+        {{/each}}
+        </InputGroup></div>
+        {{/if}}
+    </div>
+</Modal::Default>

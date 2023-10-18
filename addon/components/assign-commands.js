@@ -30,7 +30,7 @@ export default class AssignCommandsComponent extends Component {
             this.setCommands(this.columnsCommand);
         }
 
-        const deviceCommand = this.device.meta.device_command;
+        const deviceCommand = this.device.meta.assignedCommands;
         if (deviceCommand) {
             this.selectedCommands = deviceCommand;
             this.selectedCommands.forEach((element) => {
