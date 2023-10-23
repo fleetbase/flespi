@@ -19,17 +19,18 @@ export default class FlespiEngine extends Engine {
     };
     setupExtension = function (app, engine, universe) {
         // register device management component to the vehicle panel component registry
-        universe.registerMenuItem('component:vehicle-panel', 'Flespi', { component: FlespiDeviceManagement, registerComponentToEngine: '@fleetbase/fleetops-engine', icon: 'hard-drive' });
+        universe.registerMenuItem('component:vehicle-panel', 'Devices', { component: FlespiDeviceManagement, registerComponentToEngine: '@fleetbase/fleetops-engine', icon: 'hard-drive', slug: 'flespi-devices' });
 
         // Lookup the flespi service
         const flespiService = engine.lookup('service:flespi');
 
         // Add assign commands to the vehicle contextmenu
         universe.registerMenuItem('contextmenu:vehicle', 'Assign Commands', {
-            onClick: async (vehicle, layer, contextmenuService) => {
+            onClick: async ({ vehicle, layer, contextmenuService }) => {
                 flespiService.assignCommandsToVehicle(vehicle, { layer, contextmenuService });
             } 
         });
+
         // when the vehicle contextmenu is created for a vehicle then register device commands
         universe.on('contextmenu:vehicle.created', ({ vehicle, contextmenuItems, layer }, contextmenuService) => {
             // get all commands for vehicle
