@@ -1,10 +1,10 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
-    <div class="flex flex-col px-4">
-        {{#each this.form as |field|}}
-            <InputGroup @name={{field.title}} @helpText={{field.description}} @required={{includes field.key this.required}}>
-                <RenderCommandFormInput @key={{field.key}} @property={{field}} @onChange={{this.setValue}} />
-                <pre class="bg-white text-black px-2 py-1 font-mono text-xs mt-3 rounded">value: {{get this.commandProperties field.key}}</pre>
-            </InputGroup>
-        {{/each}}
+    <div class="modal-body-container">
+        <div class="input-group">
+            <label>
+                Select command
+            </label>
+            <SendCommand @onCommandProperties={{@options.onCommandProperties}} @onCommandSelected={{@options.onCommandSelected}} @value={{@options.device.meta}} class="w-full form-input form-select form-datalist" />
+        </div>
     </div>
 </Modal::Default>

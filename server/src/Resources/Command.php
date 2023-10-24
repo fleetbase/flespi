@@ -16,18 +16,22 @@ class Command extends FlespiResource
     public function send(Device $device, array $properties = [])
     {
         return $this->adapter->post('gw/devices/' . $device->id . '/commands', [
-            'name' => $this->name,
-            'properties' => Utils::createObject($properties)
+            [
+                'name' => $this->name,
+                'properties' => Utils::createObject($properties)
+            ]
         ]);
     }
 
     public static function execute(string $deviceId, string $commandName, array $properties = [])
     {
         $adapter = new FlespiAdapter();
-        
+
         return $adapter->post('gw/devices/' . $deviceId . '/commands', [
-            'name' => $commandName,
-            'properties' => Utils::createObject($properties)
+            [
+                'name' => $commandName,
+                'properties' => Utils::createObject($properties)
+            ]
         ]);
     }
 }

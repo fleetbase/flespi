@@ -31,7 +31,47 @@ export default class FlespiService extends Service {
         return responseDevices;
     }
 
-    @action sendCommand(device, options = {}) {
+    @action sendCommand(device) {
+        this.modalsManager.show('modals/send-command-form', {
+            title: 'Send Command',
+            acceptButtonText: 'Send',
+            acceptButtonIcon: 'save',
+            modalClass: 'modal-sm',
+            device,
+            onCommandSelected: (command) => {
+                this.selectedCommand = command;
+                this.commandProperties = {};
+            },
+            onCommandProperties: (properties) => {
+                this.commandProperties = properties;
+            },
+            confirm: async (modal, done) => {
+                modal.startLoading();
+
+                return this.fetch
+                    .post(
+                        `devices/${device.device_id}/send-command`,
+                        {
+                            command_name: this.selectedCommand.name,
+                            command_properties: this.commandProperties,
+                        },
+                        {
+                            namespace: 'flespi/int/v1',
+                        }
+                    )
+                    .then((response) => {
+                        console.log(response);
+                        this.notifications.success(`${this.selectedCommand.label} executed to device: ${device.name}.`);
+                    })
+                    .catch((error) => {
+                        modal.stopLoading();
+                        this.notifications.serverError(error, 'Unable to send the command.');
+                    });
+            },
+        });
+    }
+
+    @action sendCommandWip(device, options = {}) {
         // hotfix set default command
         if (options.command) {
             this.selectedCommand = options.command;
@@ -39,7 +79,7 @@ export default class FlespiService extends Service {
 
         console.log('default selectedCommand', this.selectedCommand);
 
-        this.modalsManager.show('modals/send-command-form', {
+        this.modalsManager.show('modals/command-form', {
             title: 'Send Command',
             acceptButtonText: 'Send',
             acceptButtonIcon: 'save',
@@ -188,7 +228,7 @@ export default class FlespiService extends Service {
                 this.modalsManager.startLoading();
 
                 // Get the device commands
-                return this.getAllDeviceCommands(device.device_type)
+                return this.getDeviceCommands(device)
                     .then((commands) => {
                         this.modalsManager.setOption('commands', commands);
                     })
@@ -306,23 +346,8 @@ export default class FlespiService extends Service {
         });
     }
 
-    getAllDeviceCommands(deviceType) {
-        return this.fetch
-            .get(
-                'devices/commands/all',
-                { device_type: deviceType },
-                {
-                    namespace: 'flespi/int/v1',
-                }
-            )
-            .then(({ result }) => {
-                const { commands } = result[0];
-
-                return commands.map((command) => {
-                    command.value = false;
-                    return command;
-                });
-            });
+    getDeviceCommands(device, params = {}) {
+        return this.fetch.get(`devices/${device.device_id}/commands`, params, { namespace: 'flespi/int/v1' });
     }
 
     getAllDevices(params = {}) {

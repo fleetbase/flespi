@@ -17,14 +17,14 @@ class Flespi
      *
      * @var \Fleetbase\Flespi\Flespi|null
      */
-    protected static ?Flespi $instance;
+    protected static ?Flespi $instance = null;
 
     /**
      * The adapter being used to make API calls on.
      *
      * @var \Fleetbase\Flespi\FlespiAdapter|null
      */
-    protected static ?FlespiAdapter $adapter;
+    protected static ?FlespiAdapter $adapter = null;
 
     /**
      * The resolvable Flespi resource.
@@ -215,40 +215,42 @@ class Flespi
             'Authorization' => "FlespiToken {$this->accessToken}",
         ];
 
+        // dd($url, $data);
+
         if (empty($data)) {
             $response = Http::withHeaders($headers)->send($method, $url);
         } else {
             $response = Http::withHeaders($headers)->{$method}($url, $data);
         }
 
-        if ($response->successful()) {
-            $json = $response->json();
+        if ($response instanceof \Illuminate\Http\Client\Response) {
+            if ($response->successful()) {
+                $json = $response->json();
 
-            // Handle error is errors present in response
-            if (isset($json['errors']) && !empty($json['errors'])) {
-                $error = Arr::first($json['errors']);
-                $reason = data_get($error, 'reason', 'Flespi API Request Failed!');
-                $code = data_get($error, 'code', 0);
+                // Handle error is errors present in response
+                if (isset($json['errors']) && !empty($json['errors'])) {
+                    $error = Arr::first($json['errors']);
+                    $reason = data_get($error, 'reason', 'Flespi API Request Failed!');
+                    $code = data_get($error, 'code', 0);
 
-                throw new \Exception($reason, $code);
-            }
-
-            if ($this->resolvable) {
-                $result = array_values(data_get($json, 'result', []));
-
-                if ($this->shouldResolveCollection) {
-                    return collect($result)->map(function ($res) {
-                        return new $this->resolvable(static::$adapter, $res);
-                    });
+                    throw new \Exception($reason, $code);
                 }
 
-                return new $this->resolvable(static::$adapter, Arr::first($result));
+                if ($this->resolvable) {
+                    $result = array_values(data_get($json, 'result', []));
+
+                    if ($this->shouldResolveCollection) {
+                        return collect($result)->map(function ($res) {
+                            return new $this->resolvable(static::$adapter, $res);
+                        });
+                    }
+
+                    return new $this->resolvable(static::$adapter, Arr::first($result));
+                }
+
+                return static::getResponseUsingKey($json, 'result');
             }
 
-            return static::getResponseUsingKey($json, 'result');
-        }
-
-        try {
             // error json
             $json = $response->json();
 
@@ -260,8 +262,6 @@ class Flespi
 
                 throw new \Exception($reason, $code);
             }
-        } catch (\Exception $e) {
-            // silence
         }
 
         throw new \Exception("HTTP request failed: {$response->status()} for {$url} - Response: {$response->body()}");

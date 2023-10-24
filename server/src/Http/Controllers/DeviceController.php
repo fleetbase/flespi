@@ -79,7 +79,7 @@ class DeviceController extends Controller
         return response()->json($messages);
     }
 
-    public function commands(string $id)
+    public function commands(string $id, Request $request)
     {
         try {
             $device = Device::getById($id);
@@ -107,14 +107,13 @@ class DeviceController extends Controller
         return response()->json($commands);
     }
 
-    public function sendCommand(Request $request)
+    public function sendCommand(string $id, Request $request)
     {
-        $deviceId = $request->input('device_id');
         $commandName = $request->input('command_name');
         $commandProperties = $request->input('command_properties');
 
         try {
-            $response = Command::execute($deviceId, $commandName, $commandProperties);
+            $response = Command::execute($id, $commandName, $commandProperties);
         } catch (\Exception $e) {
             return response()->error($e->getMessage());
         }

@@ -23,10 +23,11 @@ export default class AssignCommandsComponent extends Component {
 
     @action async setupComponent() {
         const commands = this.device.meta.commands;
+
         if (commands) {
             this.columnsCommand = commands;
         } else {
-            this.columnsCommand = await this.flespi.getAllDeviceCommands(this.device.device_type);
+            this.columnsCommand = await this.flespi.getDeviceCommands(this.device);
             this.setCommands(this.columnsCommand);
         }
 
