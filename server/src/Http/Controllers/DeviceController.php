@@ -1,0 +1,124 @@
+<?php
+
+namespace Fleetbase\Flespi\Http\Controllers;
+
+use Fleetbase\Flespi\Adapters\Device;
+use Fleetbase\Flespi\Resources\Command;
+use Fleetbase\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+class DeviceController extends Controller
+{
+    public function create(Request $request)
+    {
+        $data = $request->all();
+
+        try {
+            $device = Device::create($data);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($device);
+    }
+
+    public function list()
+    {
+        try {
+            $devices = Device::all();
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($devices);
+    }
+
+    public function get(string $id)
+    {
+        try {
+            $device = Device::getById($id);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($device);
+    }
+
+    public function update(string $id, Request $request)
+    {
+        $data = $request->all();
+
+        try {
+            $device = Device::update($id, $data);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($device);
+    }
+
+    public function delete(string $id)
+    {
+        try {
+            $device = Device::delete($id);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($device);
+    }
+
+    public function messages(string $id)
+    {
+        try {
+            $messages = Device::messages($id);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($messages);
+    }
+
+    public function commands(string $id)
+    {
+        try {
+            $device = Device::getById($id);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        try {
+            $commands = Device::commands($device->getAttribute('device_type_id'));
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($commands);
+    }
+
+    public function commandsByDeviceType(string $deviceTypeId)
+    {
+        try {
+            $commands = Device::commands($deviceTypeId);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($commands);
+    }
+
+    public function sendCommand(Request $request)
+    {
+        $deviceId = $request->input('device_id');
+        $commandName = $request->input('command_name');
+        $commandProperties = $request->input('command_properties');
+
+        try {
+            $response = Command::execute($deviceId, $commandName, $commandProperties);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
+        }
+
+        return response()->json($response);
+    }
+}

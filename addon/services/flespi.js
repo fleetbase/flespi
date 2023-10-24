@@ -93,8 +93,8 @@ export default class FlespiService extends Service {
                 done();
                 return this.executeCommand(device, command);
             },
-            ...options
-        })
+            ...options,
+        });
     }
 
     @action executeCommand(device, command) {
@@ -115,19 +115,21 @@ export default class FlespiService extends Service {
                 const commandProperties = modal.getOption('commandProperties');
 
                 // Send command to server for execution
-                return this.sendCommandToServer(device, command, commandProperties).catch((error) => {
-                    this.notifications.serverError(error);
-                }).then(({ errors, result }) => {
-                    // Handle errors
-                    if (isArray(errors) && errors.length) {
-                        return errors.forEach(({ reason }) => {
-                            this.notifications.error(reason);
-                        });
-                    }
+                return this.sendCommandToServer(device, command, commandProperties)
+                    .catch((error) => {
+                        this.notifications.serverError(error);
+                    })
+                    .then(({ errors, result }) => {
+                        // Handle errors
+                        if (isArray(errors) && errors.length) {
+                            return errors.forEach(({ reason }) => {
+                                this.notifications.error(reason);
+                            });
+                        }
 
-                    // Handle success
-                });
-            }
+                        // Handle success
+                    });
+            },
         });
     }
 
@@ -144,7 +146,10 @@ export default class FlespiService extends Service {
     @action assignCommandsToVehicle(vehicle, options = {}) {
         const updatedSelectedCommands = (commands) => {
             this.modalsManager.setOption('selectedCommands', commands);
-            this.modalsManager.setOption('selectedCommandNames', commands.map((cmd) => cmd.name));
+            this.modalsManager.setOption(
+                'selectedCommandNames',
+                commands.map((cmd) => cmd.name)
+            );
         };
 
         this.modalsManager.show('modals/assign-commands-to-vehicle', {
@@ -175,7 +180,7 @@ export default class FlespiService extends Service {
                 if (isArray(device.meta.assignedCommands)) {
                     updatedSelectedCommands(device.meta.assignedCommands);
                 }
-                
+
                 // Set the selected device
                 this.modalsManager.setOption('selectedDevice', device);
 
@@ -183,13 +188,16 @@ export default class FlespiService extends Service {
                 this.modalsManager.startLoading();
 
                 // Get the device commands
-                return this.getAllDeviceCommands(device.device_type).then((commands) => {
-                    this.modalsManager.setOption('commands', commands);
-                }).catch((error) => {
-                    this.notifications.serverError(error);
-                }).finally(() => {
-                    this.modalsManager.stopLoading();
-                });
+                return this.getAllDeviceCommands(device.device_type)
+                    .then((commands) => {
+                        this.modalsManager.setOption('commands', commands);
+                    })
+                    .catch((error) => {
+                        this.notifications.serverError(error);
+                    })
+                    .finally(() => {
+                        this.modalsManager.stopLoading();
+                    });
             },
             confirm: (modal) => {
                 const selectedCommands = modal.getOption('selectedCommands');
@@ -219,7 +227,7 @@ export default class FlespiService extends Service {
                     .catch((error) => {
                         this.notifications.serverError(error);
                     });
-            }
+            },
         });
     }
 
@@ -299,14 +307,16 @@ export default class FlespiService extends Service {
     }
 
     getAllDeviceCommands(deviceType) {
-        return this.fetch.get(
+        return this.fetch
+            .get(
                 'devices/commands/all',
                 { device_type: deviceType },
                 {
                     namespace: 'flespi/int/v1',
                 }
-            ).then(({ result }) => {
-                const {commands} = result[0];
+            )
+            .then(({ result }) => {
+                const { commands } = result[0];
 
                 return commands.map((command) => {
                     command.value = false;
@@ -315,22 +325,15 @@ export default class FlespiService extends Service {
             });
     }
 
-    async getAllDevices() {
-        try {
-            const response = await this.fetch.get(
-                'devices',
-                {},
-                {
-                    namespace: 'flespi/int/v1',
-                }
-            );
+    getAllDevices(params = {}) {
+        return this.fetch.get('devices', params, { namespace: 'flespi/int/v1' });
+    }
 
-            if (response && response.result) {
-                return response.result;
-            }
-        } catch (error) {
-            console.error('Error while fetching devices:', error);
-        }
-        return [];
+    createDevice(data = {}) {
+        return this.fetch.get('devices', data, { namespace: 'flespi/int/v1' });
+    }
+
+    updateDevice(id, data = {}) {
+        return this.fetch.get(`devices/${id}`, data, { namespace: 'flespi/int/v1' });
     }
 }

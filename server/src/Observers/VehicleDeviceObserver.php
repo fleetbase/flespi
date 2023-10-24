@@ -4,7 +4,7 @@ namespace Fleetbase\Flespi\Observers;
 
 use Exception;
 use Fleetbase\FleetOps\Models\VehicleDevice;
-use Fleetbase\Flespi\Support\FlespiIntegration;
+use Fleetbase\Flespi\Adapters\Stream;
 
 class VehicleDeviceObserver
 {
@@ -18,7 +18,7 @@ class VehicleDeviceObserver
     {
         if ($vehicleDevice->device_provider === 'flespi') {
             try {
-                FlespiIntegration::createOrAssignDeviceToStream($vehicleDevice->device_id);
+                Stream::assignDevice($vehicleDevice->device_id);
             } catch (Exception $e) {
                 // silent
             }
