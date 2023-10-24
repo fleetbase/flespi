@@ -148,7 +148,6 @@ export default class FlespiDeviceManagementComponent extends Component {
         this.flespi = this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi');
     }
 
-
     @action loadDevicesForVehicle() {
         this.store.query('vehicle-device', { vehicle_uuid: this.args.vehicle.id }).then((devices) => {
             this.devices = devices.toArray().map(function (device) {
@@ -212,17 +211,14 @@ export default class FlespiDeviceManagementComponent extends Component {
             confirm: (modal, done) => {
                 modal.startLoading();
 
-                device
+                return device
                     .destroyRecord()
                     .then(() => {
-                        this.notifications.success(`Device (${device.device_name}) has been deleted.`);
-                        return this.hostRouter.refresh().finally(() => {
-                            done();
-                        });
+                        this.notifications.success(`Device ${device.device_name} deleted.`);
+                        this.devices.removeObject(device);
                     })
                     .catch((error) => {
                         this.notifications.serverError(error);
-                        modal.stopLoading();
                     });
             },
         });

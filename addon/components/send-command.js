@@ -12,7 +12,7 @@ export default class SendCommandComponent extends Component {
 
     constructor() {
         super(...arguments);
-        const deviceCommand = this.args.value.device_command;
+        const deviceCommand = this.args.value.assignedCommands;
         if (deviceCommand) {
             this.columnsCommand = deviceCommand;
         }

@@ -1,0 +1,10 @@
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+    <div class="modal-body-container">
+        <div class="input-group">
+            <label>
+                Select command
+            </label>
+            <SendCommand @onCommandProperties={{@options.onCommandProperties}} @onCommandSelected={{@options.onCommandSelected}} @value={{@options.device.meta}} class="w-full form-input form-select form-datalist" />
+        </div>
+    </div>
+</Modal::Default>

@@ -6,6 +6,8 @@ use Fleetbase\FleetOps\Models\Position;
 use Fleetbase\FleetOps\Models\Vehicle;
 use Fleetbase\FleetOps\Models\VehicleDevice;
 use Fleetbase\FleetOps\Support\Utils;
+use Fleetbase\Flespi\Adapters\Device;
+use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Flespi\Support\FlespiIntegration;
 use Illuminate\Http\Request;
@@ -23,6 +25,11 @@ class FlespiController extends Controller
         );
     }
 
+    public function test()
+    {
+        dd(Stream::assignDevice('5333480'));
+    }
+
     /**
      * Create a new device.
      *
@@ -32,13 +39,15 @@ class FlespiController extends Controller
      */
     public function createDevice(Request $request)
     {
-        $response = FlespiIntegration::createDevice([$request->all()]);
+        $data = $request->all();
 
-        if (isset($response['error'])) {
-            return response()->json($response, 500);
-        } else {
-            return response()->json(json_decode($response), 200);
+        try {
+            $device = Device::create($data);
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
         }
+
+        return response()->json($device);
     }
 
     /**
@@ -48,13 +57,13 @@ class FlespiController extends Controller
      */
     public function getAllDevices()
     {
-        $response = FlespiIntegration::getDevices();
-
-        if (isset($response['error'])) {
-            return response()->json($response, 500);
-        } else {
-            return response()->json(json_decode($response), 200);
+        try {
+            $devices = Device::all();
+        } catch (\Exception $e) {
+            return response()->error($e->getMessage());
         }
+
+        return response()->json($devices);
     }
 
     /**

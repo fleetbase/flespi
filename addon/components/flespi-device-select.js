@@ -25,9 +25,11 @@ export default class FespiDeviceSelectComponent extends Component {
 
     @action async setupComponent() {
         this.devices = await this.flespi.getAllDevices();
+
         if (this.args.value) {
             this.selected = this.findDevice(this.args.value);
         }
+        
         this.isLoading = false;
     }
 

@@ -1,0 +1,29 @@
+{{#if this.isSelect}}
+    <Select @options={{this.options}} @value={{this.value}} @onSelect={{this.onChange}} class="w-full" ...attributes />
+{{/if}}
+
+{{#if this.isInput}}
+    <Input @value={{this.value}} @type={{this.inputType}} {{on "input" this.onInputChange}} class="form-input form-input-sm w-full" ...attributes />
+{{/if}}
+
+{{#if this.isToggle}}
+    <Toggle @isToggled={{this.value}} @onToggle={{this.onChange}} ...attributes />
+{{/if}}
+
+{{#if this.isRecursive}}
+    {{#each @property.anyOf as |field|}}
+        {{#if (eq field.type "object")}}
+            {{#each-in field.properties as |key subField|}}
+                <InputGroup @name={{field.title}}>
+                    <RenderCommandFormInput @key={{key}} @property={{subField}} @onChange={{this.setValue}} />
+                    <pre class="bg-white text-black px-2 py-1 font-mono text-xs mt-3 rounded">value: {{get this.commandProperties field.key}}</pre>
+                </InputGroup>
+            {{/each-in}}
+        {{else}}
+            <InputGroup @name={{field.title}} @helpText={{field.description}} @required={{includes field.key this.required}}>
+                <RenderCommandFormInput @key={{field.key}} @property={{field}} @onChange={{this.setValue}} />
+                <pre class="bg-white text-black px-2 py-1 font-mono text-xs mt-3 rounded">value: {{get this.commandProperties field.key}}</pre>
+            </InputGroup>
+        {{/if}}
+    {{/each}}
+{{/if}}

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetbase\Flespi\Http\Controllers')->group(
     function ($router) {
+        $router->get('/test', 'FlespiController@test');
         /*
         |--------------------------------------------------------------------------
         | Internal Flespi Integration API Routes
@@ -31,14 +32,15 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                         $router->group(
                             ['prefix' => 'devices', 'middleware' => ['fleetbase.protected']],
                             function ($router) {
-                                $router->post('/', 'FlespiController@createDevice');
-                                $router->get('/', 'FlespiController@getAllDevices');
-                                $router->get('{id}', 'FlespiController@getDeviceById');
-                                $router->patch('{id}', 'FlespiController@updateDevice');
-                                $router->delete('{id}', 'FlespiController@deleteDevice');
-                                $router->get('{id}/messages', 'FlespiController@getMessagesDevice');
-                                $router->post('send-command', 'FlespiController@sendCommand');
-                                $router->get('commands/all', 'FlespiController@getAllCommandsByDeviceType');
+                                $router->post('/', 'DeviceController@create');
+                                $router->get('/', 'DeviceController@list');
+                                $router->get('{id}', 'DeviceController@get');
+                                $router->patch('{id}', 'DeviceController@update');
+                                $router->delete('{id}', 'DeviceController@delete');
+                                $router->get('{id}/messages', 'DeviceController@messages');
+                                $router->get('{id}/commands', 'DeviceController@commands');
+                                $router->get('{deviceTypeId}/commands-by-type', 'DeviceController@commandsByDeviceType');
+                                $router->post('{id}/send-command', 'DeviceController@sendCommand');
                             }
                         );
                         $router->post('/devices/update-data', 'FlespiController@updateData');
