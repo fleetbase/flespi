@@ -24,4 +24,20 @@ class VehicleDeviceObserver
             }
         }
     }
+    /**
+     * Handle the Vehicle "created" event.
+     *
+     * @param  \Fleetbase\FleetOps\Models\VehicleDevice  $vehicleDevice
+     * @return void
+     */
+    public function deleted(VehicleDevice $vehicleDevice)
+    {
+        if ($vehicleDevice->device_provider === 'flespi') {
+            try {
+                Stream::removeDevice($vehicleDevice->device_id);
+            } catch (Exception $e) {
+                // silent
+            }
+        }
+    }
 }

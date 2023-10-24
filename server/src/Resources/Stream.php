@@ -21,6 +21,11 @@ class Stream extends FlespiResource
         return $this->adapter->createDevice($this->id, $deviceId);
     }
 
+    public function deleteDevice(string $deviceId)
+    {
+        return $this->adapter->deleteDevice($this->id, $deviceId);
+    }
+
     public function getDevices()
     {
         // do codes

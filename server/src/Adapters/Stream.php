@@ -220,7 +220,13 @@ class Stream extends FlespiAdapter
      */
     public static function deleteDevice(string $id, string $deviceId): ?array
     {
-        return static::use(static::class)->delete($id . '/devices/' . $deviceId);
+        $response = static::use(static::class)->delete($id . '/devices/' . $deviceId);
+
+        if (is_array($response)) {
+            return Arr::first($response);
+        }
+
+        return $response;
     }
 
     /**
@@ -268,5 +274,24 @@ class Stream extends FlespiAdapter
 
         // Assign the device
         return $stream->createDevice($deviceId);
+    }
+
+    public static function removeDevice(string $deviceId)
+    {
+        $stream = static::getPrimaryStream();
+
+        // If primary stream found assign the device
+        if ($stream) {
+            // Check if device has this stream assigned
+            $isAssignedAlready = Device::hasStream($deviceId, $stream->id);
+
+            // If device is not assigned to stream, assign it
+            if (!$isAssignedAlready) {
+                return $stream->deleteDevice($deviceId);
+            }
+
+            // Return assignment immitation
+            return [];
+        }
     }
 }
