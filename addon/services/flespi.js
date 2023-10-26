@@ -4,7 +4,7 @@ import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { isArray } from '@ember/array';
 import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
-import groupProperties from '../utils/group-properties';
+import setupFlespiDevice from '../utils/setup-flespi-device';
 
 export default class FlespiService extends Service {
     @service store;
@@ -22,13 +22,7 @@ export default class FlespiService extends Service {
         let responseDevices = [];
 
         await this.store.query('vehicle-device', { vehicle_uuid: vehicleUuid }).then((devices) => {
-            responseDevices = devices.toArray().map(function (device) {
-                device.fields = getFlespiDeviceFields(device.device_type);
-                device.has_fields = Object.keys(device.fields).length > 0;
-                device.dataGroup = groupProperties(device.data);
-                console.log('[dataGroup]', device.dataGroup);
-                return device;
-            });
+            responseDevices = devices.toArray().map(setupFlespiDevice);
         });
 
         return responseDevices;

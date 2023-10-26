@@ -3,9 +3,10 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
 import { later } from '@ember/runloop';
-import engineService from '@fleetbase/ember-core/decorators/engine-service';
+import injectEngineService from '@fleetbase/ember-core/utils/inject-engine-service';
 import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
 import getDeviceLocations from '../utils/get-device-locations';
+import setupFlespiDevice from '../utils/setup-flespi-device';
 
 export default class FlespiDeviceManagementComponent extends Component {
     @service store;
@@ -14,22 +15,21 @@ export default class FlespiDeviceManagementComponent extends Component {
     @service fetch;
     @service hostRouter;
     @service universe;
-    @engineService('@fleetbase/flespi-engine') flespi;
-
     @tracked devices = [];
     @tracked deviceLocations = getDeviceLocations();
 
     constructor() {
         super(...arguments);
-        console.log('#this.flespi', this.flespi);
-        // this.injectFlespiService();
-        // this.flespi.loadDevicesForVehicle(this.args.vehicle.id).then((devices) => {
-        //     this.devices = devices;
-        // });
+        injectEngineService(this, '@fleetbase/flespi-engine', 'flespi');
+        this.loadDevicesForVehicle();
     }
 
-    injectFlespiService() {
-        this.flespi = this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi');
+    loadDevicesForVehicle() {
+        const { vehicle } = this.args;
+
+        this.flespi.loadDevicesForVehicle(vehicle.id).then((devices) => {
+            this.devices = devices;
+        });
     }
 
     @action createDevice() {
@@ -62,14 +62,13 @@ export default class FlespiDeviceManagementComponent extends Component {
             confirm: (modal, done) => {
                 modal.startLoading();
 
+                console.log('[device]', device);
+
                 return device
                     .save()
                     .then((device) => {
                         this.notifications.success(`New device (${device.device_name} [${device.device_id}]) added to vehicle.`);
-                        this.devices.pushObject(device);
-                        return this.hostRouter.refresh().finally(() => {
-                            done();
-                        });
+                        this.devices.pushObject(setupFlespiDevice(device));
                     })
                     .catch((error) => {
                         this.notifications.serverError(error);
@@ -82,14 +81,16 @@ export default class FlespiDeviceManagementComponent extends Component {
         this.modalsManager.confirm({
             title: `Delete Device (${device.device_name})`,
             body: 'Are you sure you want to delete this device? All of your data associated with this device will become inaccessible. This action cannot be undone.',
-            confirm: (modal, done) => {
+            confirm: (modal) => {
                 modal.startLoading();
+                console.log('[deleting device]', device);
 
                 return device
                     .destroyRecord()
                     .then(() => {
                         this.notifications.success(`Device ${device.device_name} deleted.`);
                         this.devices.removeObject(device);
+                        this.loadDevicesForVehicle();
                     })
                     .catch((error) => {
                         this.notifications.serverError(error);
