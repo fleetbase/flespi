@@ -13,21 +13,21 @@
                 </div>
                 <div class="dark:bg-gray-800 bg-gray-100 rounded-lg px-4 py-2 border border-gray-300 dark:border-gray-700">
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                        <div class="flex flex-row items-center">
-                            <div class="font-bold mr-2 text-black dark:text-white">Device Name:</div>
+                        <div class="flex flex-col">
+                            <div class="font-bold mb-2 text-black dark:text-white">Device Name:</div>
                             <ClickToCopy class="truncate text-gray-800 dark:text-gray-100" alt={{n-a device.device_name}}>{{n-a device.device_name}}</ClickToCopy>
                         </div>
-                        <div class="flex flex-row items-center">
-                            <div class="font-bold mr-2 text-black dark:text-white">Device ID:</div>
+                        <div class="flex flex-col">
+                            <div class="font-bold mb-2 text-black dark:text-white">Device ID:</div>
                             <ClickToCopy class="truncate text-gray-800 dark:text-gray-100" alt={{n-a device.device_id}}>{{n-a device.device_id}}</ClickToCopy>
                         </div>
-                        <div class="flex flex-row items-center">
-                            <div class="font-bold mr-2 text-black dark:text-white">Serial Number:</div>
+                        <div class="flex flex-col">
+                            <div class="font-bold mb-2 text-black dark:text-white">Serial Number:</div>
                             <ClickToCopy class="truncate text-gray-800 dark:text-gray-100" ald={{n-a device.serial_number}}>{{n-a device.serial_number}}</ClickToCopy>
                         </div>
-                        <div class="flex flex-row items-center">
-                            <div class="font-bold mr-2 text-black dark:text-white">Location:</div>
-                            <div class="truncate text-gray-800 dark:text-gray-100" alt={{n-a device.device_location}}>{{n-a device.device_location}}</div>
+                        <div class="flex flex-col">
+                            <div class="font-bold mb-2 text-black dark:text-white">Location:</div>
+                            <div class="truncate text-gray-800 dark:text-gray-100" alt={{n-a (concat (get-dot-prop device.data "position.latitude") " " (get-dot-prop device.data "position.longitude"))}}>{{n-a  (concat (get-dot-prop device.data "position.latitude") " " (get-dot-prop device.data "position.longitude"))}}</div>
                         </div>
                     </div>
                 </div>
