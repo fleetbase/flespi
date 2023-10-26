@@ -29,6 +29,10 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                     ['prefix' => 'v1'],
                     function ($router) {
                         $router->get('/', 'FlespiController@welcome');
+                        $router->group(['middleware' => ['fleetbase.protected']], function ($router) {
+                            $router->get('settings', 'FlespiController@getSettings');
+                            $router->post('settings', 'FlespiController@saveSettings');
+                        });
                         $router->group(
                             ['prefix' => 'devices', 'middleware' => ['fleetbase.protected']],
                             function ($router) {
@@ -48,6 +52,7 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                             function ($router) {
                                 // protected stream routes
                                 $router->group(['middleware' => ['fleetbase.protected']], function ($router) {
+                                    $router->get('settings', 'FlespiController@getSettings');
                                     $router->get('primary', 'StreamController@getPrimaryStream');
                                 });
 

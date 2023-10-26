@@ -5,6 +5,7 @@ import config from './config/environment';
 import services from '@fleetbase/ember-core/exports/services';
 import { isArray } from '@ember/array';
 import FlespiDeviceManagement from './components/flespi-device-management';
+import FlespiSettings from './components/flespi-settings';
 import getVehicleCommands from './utils/get-vehicle-commands';
 
 const { modulePrefix } = config;
@@ -19,16 +20,24 @@ export default class FlespiEngine extends Engine {
     };
     setupExtension = function (app, engine, universe) {
         // register device management component to the vehicle panel component registry
-        universe.registerMenuItem('component:vehicle-panel', 'Devices', { component: FlespiDeviceManagement, registerComponentToEngine: '@fleetbase/fleetops-engine', icon: 'hard-drive', slug: 'flespi-devices' });
+        universe.registerMenuItem('component:vehicle-panel', 'Devices', {
+            component: FlespiDeviceManagement,
+            registerComponentToEngine: '@fleetbase/fleetops-engine',
+            icon: 'hard-drive',
+            slug: 'flespi-devices',
+        });
 
         // Lookup the flespi service
         const flespiService = engine.lookup('service:flespi');
+
+        // Add admin settings for setting stream url
+        universe.registerAdminMenuItem('Flespi Config', { icon: 'hard-drive', component: FlespiSettings });
 
         // Add assign commands to the vehicle contextmenu
         universe.registerMenuItem('contextmenu:vehicle', 'Assign Commands', {
             onClick: async ({ vehicle, layer, contextmenuService }) => {
                 flespiService.assignCommandsToVehicle(vehicle, { layer, contextmenuService });
-            } 
+            },
         });
 
         // when the vehicle contextmenu is created for a vehicle then register device commands
