@@ -61,7 +61,7 @@ class Stream extends FlespiAdapter
      */
     public static function update(string $id, array $data = []): ?\Fleetbase\Flespi\Resources\Stream
     {
-        return static::use(static::class)->setResolvable(\Fleetbase\Flespi\Resources\Stream::class)->patch($id, $data);
+        return static::use(static::class)->setResolvable(\Fleetbase\Flespi\Resources\Stream::class)->put($id, $data);
     }
 
     /**

@@ -1,10 +1,5 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="input-group">
-            <label>
-                Select commands
-            </label>
-        </div>
         <AssignCommands @onSelected={{@options.selectCommands}} @setCommands={{@options.setCommands}} @device={{@options.device}} class="mr-2" />
     </div>
 </Modal::Default>
