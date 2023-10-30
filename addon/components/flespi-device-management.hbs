@@ -27,7 +27,7 @@
                         </div>
                         <div class="flex flex-col">
                             <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Location:</div>
-                            <div class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a (concat (get-dot-prop device "data,position.latitude") " " (get-dot-prop device "data.position.longitude"))}}>{{n-a (concat (get-dot-prop device "data.position.latitude") " " (get-dot-prop device "data.position.longitude"))}}</div>
+                            <div class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a (concat (get-dot-prop device.data "position.latitude") " " (get-dot-prop device.data "position.longitude"))}}>{{n-a (concat (get-dot-prop device.data "position.latitude") " " (get-dot-prop device.data "position.longitude"))}}</div>
                         </div>
                     </div>
                 </div>
@@ -38,7 +38,7 @@
                                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
                                     {{#each-in fields as |key value|}}
                                         <div class="flex flex-col">
-                                            <div class="font-semibold text-sm mb-2 text-black dark:text-white">{{titleize key}}:</div>
+                                            <div class="font-semibold text-sm mb-2 text-black dark:text-white">{{smart-humanize key}}:</div>
                                             <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a value}}>{{n-a value}}</ClickToCopy>
                                         </div>
                                     {{/each-in}}

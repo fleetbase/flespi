@@ -21,7 +21,11 @@ class Utils extends SupportUtils
      */
     public static function getFlespiEventProperty($event, ?string $property, $defaultValue = null)
     {
-        if (!is_array($event) || !is_object($event) || !is_string($property)) {
+        if (!is_array($event) && !is_object($event)) {
+            return $defaultValue;
+        }
+
+        if (!is_string($property)) {
             return $defaultValue;
         }
 

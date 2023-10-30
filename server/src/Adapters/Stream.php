@@ -49,7 +49,7 @@ class Stream extends FlespiAdapter
      */
     public static function create(array $data = []): ?\Fleetbase\Flespi\Resources\Stream
     {
-        return static::use(static::class)->setResolvable(\Fleetbase\Flespi\Resources\Stream::class)->post($data);
+        return static::use(static::class)->setResolvable(\Fleetbase\Flespi\Resources\Stream::class)->post([$data]);
     }
 
     /**
@@ -264,13 +264,25 @@ class Stream extends FlespiAdapter
         }
 
         // If no stream exists create a primary stream
-        $stream = static::create([
-            'configuration' => [
-                'uri' => Flespi::webhookUrl('flespi/int/v1/devices/update-data')
-            ],
-            'protocol_id' => 7,
-            'name' => Stream::PRIMARY_STREAM
-        ]);
+        try {
+            $stream = static::create([
+                'configuration' => [
+                    'uri' => Flespi::webhookUrl('flespi/int/v1/devices/update-data')
+                ],
+                'protocol_id' => 7,
+                'name' => config('flespi.primary_stream', Stream::PRIMARY_STREAM)
+            ]);
+        } catch (\Exception $e) {
+            // If there is an exception when creating the primary stream
+            $error = $e->getMessage();
+
+            // If already has the maximum amount of streams
+            // We should find the existing stream and use it
+            if (Str::contains($error, 'limit on maximum quantity')) {
+                $allStreams = static::all();
+                $stream = $allStreams->first();
+            }
+        }
 
         // Assign the device
         return $stream->createDevice($deviceId);
