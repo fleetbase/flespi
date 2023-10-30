@@ -62,8 +62,6 @@ export default class FlespiDeviceManagementComponent extends Component {
             confirm: (modal, done) => {
                 modal.startLoading();
 
-                console.log('[device]', device);
-
                 return device
                     .save()
                     .then((device) => {

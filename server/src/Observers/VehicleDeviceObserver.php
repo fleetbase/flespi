@@ -5,6 +5,7 @@ namespace Fleetbase\Flespi\Observers;
 use Exception;
 use Fleetbase\FleetOps\Models\VehicleDevice;
 use Fleetbase\Flespi\Adapters\Stream;
+use Illuminate\Support\Str;
 
 class VehicleDeviceObserver
 {
@@ -20,7 +21,7 @@ class VehicleDeviceObserver
             try {
                 Stream::assignDevice($vehicleDevice->device_id);
             } catch (Exception $e) {
-                // silent
+                throw $e;
             }
         }
     }
@@ -36,7 +37,7 @@ class VehicleDeviceObserver
             try {
                 Stream::removeDevice($vehicleDevice->device_id);
             } catch (Exception $e) {
-                // silent
+                // Silence the exception for now.
             }
         }
     }

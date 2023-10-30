@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Models\VehicleDevice;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Flespi\Adapters\Stream;
+use Fleetbase\Flespi\FlespiEventHandler;
 use Fleetbase\Http\Controllers\Controller;
 use Grimzy\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Http\Request;
@@ -118,6 +119,9 @@ class StreamController extends Controller
                         ]);
                     }
                 }
+
+                // Trigger event notifications if applicable
+                FlespiEventHandler::handle($event, $vehicleDevice);
             }
         }
 
