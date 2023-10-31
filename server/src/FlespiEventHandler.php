@@ -108,6 +108,104 @@ class FlespiEventHandler
                     return $latitude && $longitude;
                 }
             ],
+            [
+                'name' => 'Power-on Report',
+                'description' => 'Notification when vehicle powered on',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . ' Power On';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has powered on ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'power.on.status') === true;
+                }
+            ],
+            [
+                'name' => 'Power-off Report',
+                'description' => 'Notification when vehicle powered off',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . ' Power Off';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has powered off ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'power.on.status') === false;
+                }
+            ],
+            [
+                'name' => 'Power Connected Report',
+                'description' => 'Notification when a vehicle connects to main supply',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . 'Detected a connection.';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has connected to main supply ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'main.powersource.status') === true;
+                }
+            ],
+            [
+                'name' => 'Power Disconnected Report',
+                'description' => 'Notification when a vehicle disconnects from main supply',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . ' Detected disconnection';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has disconnected from main supply ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'main.powersource.status') === false;
+                }
+            ],
+            [
+                'name' => 'Backup Battery Charging Start',
+                'description' => 'Notification when a vehicle backup battery starts charging.',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . ' Detected backup battery charging start';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has started charging backup battery ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'battery.charging.status') === true;
+                }
+            ],
+            [
+                'name' => 'Backup Battery Charging Stop',
+                'description' => 'Notification when a vehicle backup battery stops charging.',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . ' Detected backup battery charging stop';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has stopped charging backup battery ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'battery.charging.status') === false;
+                }
+            ],
+            [
+                'name' => 'Backup Battery Low Alert',
+                'description' => 'Notification when vehicle backup battery is low',
+                'package' => 'flespi',
+                'getEventName' => function (VehicleDevice $device) {
+                    return $device->device_name . ' Battery level is low!';
+                },
+                'getMessage' => function (VehicleDevice $device) {
+                    return $device->device_name . ' has battery level low ' . $device->vehicle->displayName;
+                },
+                'onEvent' => function (array $event) {
+                    return (bool) Utils::getFlespiEventProperty($event, 'backup.battery.low.status') === true;
+                }
+            ],
         ];
     }
 
