@@ -14,7 +14,7 @@
     "fleetbase": {
         "route": "flespi"
     },
-    "repository": "https://github.com/fleetbase/flespi-engine",
+    "repository": "https://github.com/fleetbase/flespi",
     "license": "MIT",
     "author": "Fleetbase Pte Ltd <hello@fleetbase.io>",
     "directories": {
