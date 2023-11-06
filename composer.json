@@ -1,6 +1,6 @@
 {
     "name": "fleetbase/flespi-integration",
-    "version": "0.0.9",
+    "version": "0.1.0",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "keywords": [
         "fleetbase-extension",
