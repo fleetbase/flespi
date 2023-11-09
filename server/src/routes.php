@@ -60,6 +60,12 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                                 $router->any('receiver', 'StreamController@receiver');
                             }
                         );
+                        $router->group(
+                            ['prefix' => 'events', 'middleware' => ['fleetbase.protected']],
+                            function ($router) {
+                                $router->get('/', 'EventController@all');
+                            }
+                        );
                     }
                 );
             }

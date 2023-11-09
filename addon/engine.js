@@ -6,6 +6,7 @@ import services from '@fleetbase/ember-core/exports/services';
 import { isArray } from '@ember/array';
 import FlespiDeviceManagement from './components/flespi-device-management';
 import FlespiSettings from './components/flespi-settings';
+import EventsDrawerComponent from './components/events-drawer';
 import getVehicleCommands from './utils/get-vehicle-commands';
 
 const { modulePrefix } = config;
@@ -19,6 +20,14 @@ export default class FlespiEngine extends Engine {
         externalRoutes,
     };
     setupExtension = function (app, engine, universe) {
+        // register events to the fleetops scope drawer
+        universe.registerMenuItem('component:live-map-drawer', 'Events', {
+            component: EventsDrawerComponent,
+            registerComponentToEngine: '@fleetbase/fleetops-engine',
+            icon: 'circle-exclamation',
+            slug: 'flespi-events',
+        });
+
         // register device management component to the vehicle panel component registry
         universe.registerMenuItem('component:vehicle-panel', 'Devices', {
             component: FlespiDeviceManagement,
