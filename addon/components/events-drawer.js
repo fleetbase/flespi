@@ -11,7 +11,8 @@ const createFlespiEventObject = (event) => {
         uuid: event.id,
         name: event.payload['report.code'],
         device_name: event.payload['device.name'],
-        createdAt: format(new Date(event.created_at), 'PPP p'),
+        speed: event.payload['position.speed'],
+        timestamp: format(new Date(event.created_at), 'yyyy-MM-dd HH:mm'),
         ...event,
     };
 };
@@ -77,8 +78,6 @@ export default class EventsDrawerComponent extends Component {
      */
     @tracked page = 1;
 
-
-
     /**
      * The meta for pagination from response.
      * @tracked
@@ -97,23 +96,10 @@ export default class EventsDrawerComponent extends Component {
             width: '100px',
         },
         {
-            label: 'Created',
-            valuePath: 'createdAt',
+            label: 'Timestamp',
+            valuePath: 'timestamp',
             width: '90px',
             wrapperClass: 'flex items-center justify-end',
-        },
-        {
-            label: '',
-            cellComponent: 'table/cell/anchor',
-            anchorText: 'Comment',
-            anchorClass: 'btn btn-default btn-sm',
-            cellClassNames: 'overflow-visible',
-            width: '100px',
-            onClick: this.comment,
-            sortable: false,
-            filterable: false,
-            resizable: false,
-            searchable: false,
         },
         {
             label: 'Event Code',
@@ -121,15 +107,9 @@ export default class EventsDrawerComponent extends Component {
             width: '60px',
         },
         {
-            label: 'Device',
-            valuePath: 'device.device_name',
+            label: 'Speed',
+            valuePath: 'speed',
             width: '80px',
-        },
-        {
-            label: 'Location',
-            valuePath: 'location',
-            cellComponent: 'table/cell/point',
-            width: '100px',
         },
         {
             label: 'State',
@@ -137,9 +117,33 @@ export default class EventsDrawerComponent extends Component {
             width: '80px',
         },
         {
-            label: 'Mileage',
-            valuePath: 'mileage',
-            width: '80px',
+            label: '',
+            cellComponent: 'table/cell/dropdown',
+            ddButtonText: false,
+            ddButtonIcon: 'ellipsis-h',
+            ddButtonIconPrefix: 'fas',
+            ddMenuLabel: 'Event Actions',
+            cellClassNames: 'overflow-visible',
+            wrapperClass: 'flex items-center justify-end mx-2',
+            width: '10%',
+            actions: [
+                {
+                    label: 'Resolve event...',
+                    fn: this.resolveEvent,
+                },
+                {
+                    label: 'View event details...',
+                    fn: this.viewEventDetails,
+                },
+                {
+                    label: 'Locate event...',
+                    fn: this.locateEvent,
+                },
+            ],
+            sortable: false,
+            filterable: false,
+            resizable: false,
+            searchable: false,
         },
     ];
 
@@ -177,7 +181,7 @@ export default class EventsDrawerComponent extends Component {
      */
     setEvents({ vehicle_device_events, meta }) {
         this.meta = meta;
-        
+
         if (isArray(vehicle_device_events)) {
             const eventsObjects = vehicle_device_events.map(createFlespiEventObject);
 
@@ -220,8 +224,7 @@ export default class EventsDrawerComponent extends Component {
      *
      * @param {Event} event - The input event containing the comment value.
      */
-    @action comment(event) {
-        console.log('event', event);
+    @action resolveEvent(event) {
         this.modalsManager.show('modals/comment-form', {
             title: 'Close event',
             acceptButtonIcon: 'save',
@@ -244,4 +247,14 @@ export default class EventsDrawerComponent extends Component {
             },
         });
     }
+
+    @action viewEventDetails(event) {
+        this.modalsManager.show('modals/event-detail', {
+            title: 'Event detail',
+            event,
+            hideAcceptButton: true,
+        });
+    }
+
+    @action locateEvent(event) {}
 }

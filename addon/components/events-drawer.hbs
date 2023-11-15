@@ -1,17 +1,10 @@
-<div class="flex flex-row items-center px-5 py-2 border-b border-gray-200 dark:border-gray-700">
+<div class="flex flex-row items-center justify-between px-5 py-2 border-b border-gray-200 dark:border-gray-700">
     <label>
         <Input @value={{this.query}} {{on "input" this.performSearch}} @type="text" class="form-input form-input-sm w-60" placeholder="Filter events by keyword..." />
     </label>
+    <div>
+        <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.onPageChange}} />
+    </div>
 </div>
 
-<Table
-    @rows={{this.events}}
-    @columns={{this.columns}}
-    @onSetup={{fn (mut this.table)}}
-    @pagination={{true}}
-    @paginationMeta={{this.meta}}
-    @page={{this.page}}
-    @onPageChange={{this.onPageChange}}
-    @tfootVerticalOffset="53"
-    @tfootVerticalOffsetElements=".next-view-section-subheader"
-/>
+<Table @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />
