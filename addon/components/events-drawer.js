@@ -1,8 +1,8 @@
+import Component from '@glimmer/component';
 import { isArray } from '@ember/array';
 import { action, get } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { isBlank } from '@ember/utils';
-import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { format } from 'date-fns';
 
@@ -225,6 +225,14 @@ export default class EventsDrawerComponent extends Component {
      * @param {Event} event - The input event containing the comment value.
      */
     @action resolveEvent(event) {
+        let events = [];
+
+        if (isArray(event)) {
+            events = event.map(({ uuid }) => uuid);
+        } else {
+            events = [event.uuid];
+        }
+
         this.modalsManager.show('modals/comment-form', {
             title: 'Close event',
             acceptButtonIcon: 'save',
@@ -237,7 +245,7 @@ export default class EventsDrawerComponent extends Component {
 
                 // send comment to mark as resolved
                 return this.fetch
-                    .post('events/resolve', { comment, events: [event.uuid] }, { namespace: 'flespi/int/v1' })
+                    .post('events/resolve', { comment, events }, { namespace: 'flespi/int/v1' })
                     .then(() => {
                         this.notifications.success('Events marked as resolved');
                     })
@@ -247,11 +255,27 @@ export default class EventsDrawerComponent extends Component {
             },
         });
     }
+    /**
+     * Action to perform a comment based on the input event's value.
+     *
+     * @param {Event} event - The input event containing the comment value.
+     */
+
+    @action resolveSelectedEvents() {
+        return this.resolveEvent(this.table.selectedRows);
+    }
+
+    /**
+     * Action to perform a comment based on the input event's value.
+     *
+     * @param {Event} event - The input event containing the detail value.
+     */
 
     @action viewEventDetails(event) {
         this.modalsManager.show('modals/event-detail', {
             title: 'Event detail',
             event,
+            hideDeclineButton: true,
             hideAcceptButton: true,
         });
     }

@@ -2,9 +2,12 @@
     <label>
         <Input @value={{this.query}} {{on "input" this.performSearch}} @type="text" class="form-input form-input-sm w-60" placeholder="Filter events by keyword..." />
     </label>
-    <div>
+    <div class="flex flex-row items-center">
+        {{#if (safe-has this.table "selectedRows")}}
+            <Button @type="primary" @icon="check" @size="sm" @text="Resolve Events" @onClick={{this.resolveSelectedEvents}} @wrapperClass="mr-2" />
+        {{/if}}
         <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.onPageChange}} />
     </div>
 </div>
 
-<Table @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />
+<Table @selectable={{true}} @canSelectAll={{true}} @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />
