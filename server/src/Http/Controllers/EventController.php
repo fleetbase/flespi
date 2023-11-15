@@ -2,13 +2,23 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
+use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
-use Fleetbase\Http\Controllers\Controller;
+use Illuminate\Http\Request;
 
-class EventController extends Controller
+class EventController extends FleetOpsController
 {
-    public function all()
+    /**
+     * The resource to query.
+     *
+     * @var string
+     */
+    public $resource = 'vehicle_device_event';
+
+    public function all(Request $request)
     {
+        $limit = $request->input('limit', 20);
+
         $events = VehicleDeviceEvent::whereHas(
             'device',
             function ($q) {
@@ -19,8 +29,21 @@ class EventController extends Controller
                     }
                 );
             }
-        )->where('provider', 'flespi')->with(['device.vehicle'])->get();
+        )->where('provider', 'flespi')->with(['device.vehicle'])->paginate($limit);
 
-        return response()->json($events);
+        $this->resource::wrap($this->resourcePluralName);
+        return $this->resource::collection($events);
+    }
+
+    public function resolveEvents(Request $request) {
+        $events = $request->array('events');
+        $comment = $request->input('comment');
+
+       $result = VehicleDeviceEvent::whereIn('uuid', $events)->update([
+        'resolved_at' => now(),
+        'comment' => $comment
+       ]);
+
+        return response()->json(['result' => $result]);
     }
 }

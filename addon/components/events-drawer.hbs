@@ -3,4 +3,15 @@
         <Input @value={{this.query}} {{on "input" this.performSearch}} @type="text" class="form-input form-input-sm w-60" placeholder="Filter events by keyword..." />
     </label>
 </div>
-<Table @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />
+
+<Table
+    @rows={{this.events}}
+    @columns={{this.columns}}
+    @onSetup={{fn (mut this.table)}}
+    @pagination={{true}}
+    @paginationMeta={{this.meta}}
+    @page={{this.page}}
+    @onPageChange={{this.onPageChange}}
+    @tfootVerticalOffset="53"
+    @tfootVerticalOffsetElements=".next-view-section-subheader"
+/>
