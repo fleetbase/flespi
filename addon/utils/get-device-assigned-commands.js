@@ -10,7 +10,7 @@ export default function getDeviceAssignedCommands(device) {
     }
 
     // get device assigned commands from meta
-    const assignedCommands = getWithDefault(device.meta, 'assignedCommands', []).filter((command) => typeof get(command, 'schema.title') === 'string');
+    const assignedCommands = getWithDefault(device.meta, 'assignedCommands', []).filter((command) => typeof get(command, 'name') === 'string');
 
     // iterate over assigned commands
     if (isArray(assignedCommands)) {

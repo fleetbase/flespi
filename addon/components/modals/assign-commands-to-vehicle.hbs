@@ -1,18 +1,28 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="px-4">
-        <InputGroup @name="Select device">
-            <Select @value={{@option.selectedDevice}} @options={{@options.vehicle.devices}} @optionLabel="device_name" @optionValue="id" @placeholder="Select device" @onSelect={{@options.onDeviceSelection}} class="w-full" />
-        </InputGroup>
-        {{#if @options.commands}}
-            <div class="overflow-y-scroll h-48 p-1">
-                <InputGroup @name="Select commands to assign">
-                    {{#each @options.commands as |command|}}
-                        <div>
-                            <Checkbox @value={{includes command.name @options.selectedCommandNames}} @label={{concat command.schema.title " [" command.name "]"}} @onToggle={{fn @options.onCommandSelected command}} @helpText={{command.helpText}} />
-                        </div>
-                    {{/each}}
-                </InputGroup>
-            </div>
-        {{/if}}
+        <div class="flex flex-row items-center justify-between">
+            <InputGroup @name="Select device">
+                <div class="fleetbase-power-select dark:text-white">
+                    <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{@options.selectedDevice}} @searchField="device_name" @onChange={{@options.onDeviceSelection}} @options={{@options.vehicle.devices}} @triggerClass="form-select form-input" @placeholder="Select device..." as |device|>
+                        {{device.device_name}}
+                    </PowerSelect>
+                </div>
+            </InputGroup>
+            <Button @text="Create a new command" @icon="magic" @onClick={{@options.createCommand}} @disabled={{not @options.selectedDevice}} />
+        </div>
+        <div class="space-y-2 h-48 overflow-y-scroll pb-4 {{if @options.assignedCommands "mt-4"}} {{unless @options.selectedDevice "hidden"}}">
+            {{#each @options.assignedCommands as |command index|}}
+                <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
+                    <div class="flex justify-end flex-1 mb-2">
+                        <Button @type="danger" @text="Remove command" @icon="trash" @onClick={{fn @options.removeCommand index}} />
+                    </div>
+                    <InputGroup @name="Command Name" @value={{command.name}} />
+                    <InputGroup @name="Command Payload" @value={{command.payload}} />
+                    <InputGroup @wrapperClass="mb-0">
+                        <Checkbox @value={{command.wait_ack}} @label="Wait ACK" @onToggle={{fn (mut command.wait_ack)}} />
+                    </InputGroup>
+                </div>
+            {{/each}}
+        </div>
     </div>
 </Modal::Default>

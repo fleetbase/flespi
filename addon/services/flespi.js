@@ -3,6 +3,7 @@ import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
 import { isArray } from '@ember/array';
+import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
 import setupFlespiDevice from '../utils/setup-flespi-device';
 
@@ -13,10 +14,6 @@ export default class FlespiService extends Service {
     @service fetch;
     @service hostRouter;
     @service universe;
-    @tracked selectedColumn = [];
-    @tracked selectedCommand;
-    @tracked commands;
-    @tracked commandProperties;
 
     @action async loadDevicesForVehicle(vehicleUuid) {
         let responseDevices = [];
@@ -29,223 +26,99 @@ export default class FlespiService extends Service {
     }
 
     @action sendCommand(device) {
+        const assignedCommands = getWithDefault(device, 'meta.assignedCommands', []);
+
         this.modalsManager.show('modals/send-command-form', {
             title: 'Send Command',
-            acceptButtonText: 'Send',
-            acceptButtonIcon: 'save',
+            acceptButtonText: 'Execute',
+            acceptButtonIcon: 'play',
             modalClass: 'modal-sm',
+            selectedCommand: null,
             device,
-            onCommandSelected: (command) => {
-                this.selectedCommand = command;
-                this.commandProperties = {};
-            },
-            onCommandProperties: (properties) => {
-                this.commandProperties = properties;
-            },
+            assignedCommands,
             confirm: async (modal, done) => {
                 modal.startLoading();
 
-                return this.fetch
-                    .post(
-                        `devices/${device.device_id}/send-command`,
-                        {
-                            command_name: this.selectedCommand.name,
-                            command_properties: this.commandProperties,
-                        },
-                        {
-                            namespace: 'flespi/int/v1',
-                        }
-                    )
-                    .then((response) => {
-                        console.log(response);
-                        this.notifications.success(`${this.selectedCommand.label} executed to device: ${device.name}.`);
-                    })
-                    .catch((error) => {
-                        modal.stopLoading();
-                        this.notifications.serverError(error, 'Unable to send the command.');
-                    });
-            },
-        });
-    }
-
-    @action sendCommandWip(device, options = {}) {
-        // hotfix set default command
-        if (options.command) {
-            this.selectedCommand = options.command;
-        }
-
-        console.log('default selectedCommand', this.selectedCommand);
-
-        this.modalsManager.show('modals/command-form', {
-            title: 'Send Command',
-            acceptButtonText: 'Send',
-            acceptButtonIcon: 'save',
-            modalClass: 'modal-sm',
-            device,
-            onCommandSelected: (command) => {
-                console.log('onCommandSelected', command);
-                this.selectedCommand = command;
-                this.commandProperties = {};
-            },
-            onCommandProperties: (properties) => {
-                this.commandProperties = properties;
-            },
-            confirm: async (modal, done) => {
-                modal.startLoading();
-                const data = {
-                    device_id: device.device_id,
-                    command_name: this.selectedCommand.name,
-                    command_properties: this.commandProperties,
-                };
-
-                const results = await this.fetch
-                    .post('devices/send-command', data, {
-                        namespace: 'flespi/int/v1',
-                    })
-                    .catch((error) => {
-                        modal.stopLoading();
-                        this.notifications.serverError(error, 'Unable to send the command.');
-                    });
-
-                modal.done().then(() => {
-                    if (results?.result?.length > 0) {
-                        this.notifications.success(`Send command (${this.selectedCommand.label || 'Untitled'}) success.`);
-                        return this.hostRouter.refresh();
-                    } else {
-                        modal.stopLoading();
-                        this.notifications.serverError(results?.errors[0]?.reason, 'Unable to send the command.');
-                    }
-                });
+                const selectedCommand = modal.getOption('selectedCommand');
+                return this.sendCommandToServer(device, selectedCommand);
             },
         });
     }
 
     @action sendCommandFromDevice(device, command, options = {}) {
         this.modalsManager.confirm({
-            title: `Are you sure you would like to execute the command: ${command.schema.title}?`,
+            title: `Are you sure you would like to execute the command: ${command.name}?`,
             body: `Command Name: ${command.name}`,
             acceptButtonText: 'Execute',
             acceptButtonIcon: 'play',
             confirm: (modal, done) => {
-                done();
-                return this.executeCommand(device, command);
+                modal.startLoading();
+                return this.sendCommandToServer(device, command);
             },
             ...options,
-        });
-    }
-
-    @action executeCommand(device, command) {
-        this.modalsManager.show('modals/command-form', {
-            title: command.schema.title,
-            modalClass: 'modal-xs',
-            command,
-            device,
-            commandProperties: {},
-            onCommandPropertiesUpdated: (commandProperties) => {
-                this.modalsManager.setOption('commandProperties', commandProperties);
-            },
-            confirm: (modal) => {
-                // Start loading indicator
-                modal.startLoading();
-
-                // Get selected command properties
-                const commandProperties = modal.getOption('commandProperties');
-
-                // Send command to server for execution
-                return this.sendCommandToServer(device, command, commandProperties)
-                    .catch((error) => {
-                        this.notifications.serverError(error);
-                    })
-                    .then(({ errors, result }) => {
-                        // Handle errors
-                        if (isArray(errors) && errors.length) {
-                            return errors.forEach(({ reason }) => {
-                                this.notifications.error(reason);
-                            });
-                        }
-
-                        // Handle success
-                    });
-            },
         });
     }
 
     sendCommandToServer(device, command, commandProperties = {}) {
         const data = {
             device_id: device.device_id,
-            command_name: command.name,
-            command_properties: commandProperties,
+            command_name: 'custom',
+            command_properties: {
+                payload: command.payload,
+                wait_ack: command.wait_ack,
+            },
         };
 
-        return this.fetch.post('devices/send-command', data, { namespace: 'flespi/int/v1' });
+        return this.fetch
+            .post(`devices/${device.id}/send-command`, data, { namespace: 'flespi/int/v1' })
+            .then(() => {
+                this.notifications.success(`Command: [${command.name}] successfully sent.`);
+            })
+            .catch((error) => {
+                this.notifications.serverError(error);
+            });
     }
 
     @action assignCommandsToVehicle(vehicle, options = {}) {
-        const updatedSelectedCommands = (commands) => {
-            this.modalsManager.setOption('selectedCommands', commands);
-            this.modalsManager.setOption(
-                'selectedCommandNames',
-                commands.map((cmd) => cmd.name)
-            );
-        };
-
         this.modalsManager.show('modals/assign-commands-to-vehicle', {
             title: `Assign Commands to ${vehicle.displayName}`,
             acceptButtonText: 'Assign Commands',
-            modalClass: 'modal-sm',
-            vehicle,
+            modalClass: 'modal-md',
             selectedDevice: null,
-            commands: [],
-            selectedCommands: [],
-            selectedCommandNames: [],
-            onCommandSelected: (command) => {
-                const selectedCommands = this.modalsManager.getOption('selectedCommands');
-
-                if (selectedCommands.includes(command)) {
-                    selectedCommands.removeObject(command);
-                } else {
-                    selectedCommands.pushObject(command);
-                }
-
-                updatedSelectedCommands(selectedCommands);
-            },
-            onDeviceSelection: (deviceId) => {
-                // Get the device model instance from the ID
-                const device = this.store.peekRecord('vehicle-device', deviceId);
-
-                // Set already selected commands
-                if (isArray(device.meta.assignedCommands)) {
-                    updatedSelectedCommands(device.meta.assignedCommands);
-                }
-
-                // Set the selected device
+            assignedCommands: [],
+            vehicle,
+            onDeviceSelection: (device) => {
+                // set the selected device
                 this.modalsManager.setOption('selectedDevice', device);
-
-                // Start loading indicator for modal
-                this.modalsManager.startLoading();
-
-                // Get the device commands
-                return this.getDeviceCommands(device)
-                    .then((commands) => {
-                        this.modalsManager.setOption('commands', commands);
-                    })
-                    .catch((error) => {
-                        this.notifications.serverError(error);
-                    })
-                    .finally(() => {
-                        this.modalsManager.stopLoading();
-                    });
+                // Set the selected device
+                this.modalsManager.setOption('assignedCommands', getWithDefault(device, 'meta.assignedCommands', []));
             },
-            confirm: (modal) => {
-                const selectedCommands = modal.getOption('selectedCommands');
-                const allCommands = modal.getOption('commands');
-                const selectedDevice = modal.getOption('selectedDevice');
+            createCommand: () => {
+                const assignedCommands = this.modalsManager.getOption('assignedCommands');
+                const command = { name: null, payload: null, wait_ack: false };
+                assignedCommands.pushObject(command);
+            },
+            removeCommand: (index) => {
+                const assignedCommands = this.modalsManager.getOption('assignedCommands');
+                assignedCommands.removeAt(index);
+            },
+            confirm: (modal, done) => {
+                // Get the selected device
+                const selectedDevice = this.modalsManager.getOption('selectedDevice');
+
+                // If no device selected just close modal
+                if (!selectedDevice) {
+                    return done();
+                }
+
+                // Get assigned commands
+                const assignedCommands = this.modalsManager.getOption('assignedCommands');
 
                 // Start loading indicator
                 modal.startLoading();
 
                 // Save the selected commands to the selected device
-                selectedDevice.set('meta', { assignedCommands: selectedCommands, commands: allCommands });
+                selectedDevice.set('meta', { assignedCommands });
 
                 // Save changes to server
                 return selectedDevice
@@ -269,7 +142,7 @@ export default class FlespiService extends Service {
     }
 
     bindDeviceCommandsToContextmenu(layer, device, contextmenuService) {
-        const commands = device.meta.assignedCommands;
+        const assignedCommands = getWithDefault(device, 'meta.assignedCommands', []);
 
         if (contextmenuService) {
             const contextmenuRegistry = contextmenuService.findRegistryByLayer(layer);
@@ -279,12 +152,12 @@ export default class FlespiService extends Service {
                 let { contextmenuItems } = contextmenuRegistry;
 
                 // insert commands to context menu
-                if (isArray(commands)) {
+                if (isArray(assignedCommands)) {
                     contextmenuItems = [
                         ...contextmenuItems.filter((menuItem) => typeof menuItem.text === 'string' && !menuItem.text.includes(device.device_name)),
-                        ...commands.map((command) => {
+                        ...assignedCommands.map((command) => {
                             return {
-                                text: `${device.device_name}: ${command.schema.title}`,
+                                text: `${device.device_name}: ${command.name}`,
                                 callback: () => {
                                     return this.sendCommandFromDevice(device, command);
                                 },
@@ -300,41 +173,33 @@ export default class FlespiService extends Service {
     }
 
     @action assignCommands(device) {
-        this.selectedColumn = device.meta.assignedCommands ?? [];
-        this.commands = device.meta.commands ?? [];
+        const assignedCommands = getWithDefault(device, 'meta.assignedCommands', []);
 
-        this.modalsManager.show('modals/assign-commands-form', {
+        this.modalsManager.show('modals/assign-commands', {
             title: 'Assign Commands',
             acceptButtonText: 'Save Changes',
             acceptButtonIcon: 'save',
-            modalClass: 'modal-sm',
+            modalClass: 'modal-md',
+            assignedCommands,
             device,
-            selectCommands: (column) => {
-                if (!device.meta) {
-                    device.meta = {};
-                }
-                if (column.value === true) {
-                    this.selectedColumn.pushObject(column);
-                } else {
-                    this.selectedColumn = this.selectedColumn.filter((col) => col.name !== column.name);
-                }
+            createCommand: () => {
+                const command = { name: null, payload: null, wait_ack: false };
+                assignedCommands.pushObject(command);
             },
-            setCommands: (commands) => {
-                this.commands = commands;
+            removeCommand: (index) => {
+                assignedCommands.removeAt(index);
             },
             confirm: (modal, done) => {
                 modal.startLoading();
 
-                device.set('meta', { assignedCommands: this.selectedColumn, commands: this.commands });
+                // set the assigned commands
+                device.set('meta', { assignedCommands });
 
                 return device
                     .save()
                     .then((device) => {
-                        this.notifications.success(`Assign Commands (${device.device_name} [${device.device_id}]) added to vehicle devices.`);
-                        return this.hostRouter.refresh().finally(() => {
-                            done();
-                        });
-                        done();
+                        this.notifications.success(`Assign Commands (${device.device_name} [${device.device_id}]) saved for this device.`);
+                        return this.hostRouter.refresh();
                     })
                     .catch((error) => {
                         this.notifications.serverError(error);

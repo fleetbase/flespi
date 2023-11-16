@@ -1,5 +1,7 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <AssignCommands @onSelected={{@options.selectCommands}} @setCommands={{@options.setCommands}} @device={{@options.device}} class="mr-2" />
+        <InputGroup @name="Comment">
+            <Textarea @value={{@options.comment}} class="form-input w-full" rows="6" aria-label="Resolution comment" />
+        </InputGroup>
     </div>
 </Modal::Default>

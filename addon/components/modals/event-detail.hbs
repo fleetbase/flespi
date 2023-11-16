@@ -1,0 +1,40 @@
+<Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
+    <div class="modal-body-container">
+        <div class="dark:bg-gray-800 bg-gray-100 rounded-lg px-4 py-2 border border-gray-300 dark:border-gray-700">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                <div class="flex flex-col">
+                    <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Event:</div>
+                    <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a @options.event.code}}>{{n-a @options.event.code}}</ClickToCopy>
+                </div>
+                <div class="flex flex-col">
+                    <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">ID:</div>
+                    <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a @options.event.ident}}>{{n-a @options.event.ident}}</ClickToCopy>
+                </div>
+                <div class="flex flex-col">
+                    <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">State:</div>
+                    <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" ald={{n-a @options.event.state}}>{{n-a @options.event.state}}</ClickToCopy>
+                </div>
+                <div class="flex flex-col">
+                    <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Location:</div>
+                    <div class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a (concat (get-dot-prop @options.event.payload "position.latitude") " " (get-dot-prop  @options.event.payload "position.longitude"))}}>{{n-a (concat (get-dot-prop  @options.event.payload "position.latitude") " " (get-dot-prop  @options.event.payload "position.longitude"))}}</div>
+                </div>
+            </div>
+        </div>
+        {{#if this.eventPayload}}
+            <div class="space-y-4 mt-4 h-48 overflow-y-scroll">
+                {{#each-in this.eventPayload as |groupName fields|}}
+                    <ContentPanel @title={{titleize groupName}} @open={{false}} @pad={{true}} @panelBodyClass="dark:bg-gray-800 bg-gray-100" @panelHeaderClass="dark:bg-gray-800 bg-gray-100 ">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
+                            {{#each-in fields as |key value|}}
+                                <div class="flex flex-col">
+                                    <div class="font-semibold text-sm mb-2 text-black dark:text-white">{{smart-humanize key}}:</div>
+                                    <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a value}}>{{n-a value}}</ClickToCopy>
+                                </div>
+                            {{/each-in}}
+                        </div>
+                    </ContentPanel>
+                {{/each-in}}
+            </div>
+        {{/if}}
+    </div>
+</Modal::Default>

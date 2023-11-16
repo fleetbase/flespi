@@ -1,0 +1,9 @@
+.flespi-event-marker {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 100%;
+    background-color: #f87171;
+    border: 2px #7f1d1d solid;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    opacity: .75;
+}

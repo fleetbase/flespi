@@ -10,6 +10,7 @@ use Fleetbase\Flespi\Adapters\Device;
 use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Flespi\Support\FlespiIntegration;
+use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
 use Grimzy\LaravelMysqlSpatial\Types\Point;
 
@@ -37,14 +38,20 @@ class FlespiController extends Controller
 
         $streamUrl = data_get($stream, 'configuration.uri');
 
+        // get events settings
+        $eventSettings = Setting::lookup('flespi.event_settings', []);
+
         return response()->json([
             'streamUrl' => $streamUrl,
-            'stream' => $stream
+            'stream' => $stream,
+            'eventSettings' => $eventSettings
         ]);
     }
+
     public function saveSettings(Request $request)
     {
         $streamUrl = $request->input('streamUrl');
+        $eventSettings = $request->array('eventSettings');
         $primaryStream = Stream::getPrimaryStream();
 
         if ($primaryStream) {
@@ -55,9 +62,13 @@ class FlespiController extends Controller
             ]);
         }
 
+        // save event settings
+        Setting::configure('flespi.event_settings', $eventSettings);
+
         return response()->json([
             'streamUrl' => $streamUrl,
-            'stream' => $primaryStream
+            'stream' => $primaryStream,
+            'eventSettings' => $eventSettings
         ]);
     }
 }

@@ -1,16 +1,18 @@
 import Component from '@glimmer/component';
-import { tracked } from '@glimmer/tracking';
-import { inject as service } from '@ember/service';
-import { action, get } from '@ember/object';
 import { isArray } from '@ember/array';
+import { action, get } from '@ember/object';
+import { inject as service } from '@ember/service';
 import { isBlank } from '@ember/utils';
+import { tracked } from '@glimmer/tracking';
 import { format } from 'date-fns';
 
 const createFlespiEventObject = (event) => {
     return {
+        uuid: event.id,
         name: event.payload['report.code'],
         device_name: event.payload['device.name'],
-        createdAt: format(new Date(event.created_at), 'PPP p'),
+        speed: event.payload['position.speed'],
+        timestamp: format(new Date(event.created_at), 'yyyy-MM-dd HH:mm'),
         ...event,
     };
 };
@@ -29,6 +31,22 @@ export default class EventsDrawerComponent extends Component {
      * @memberof EventsDrawerComponent
      */
     @service fetch;
+
+    /**
+     * Modals manager service
+     *
+     * @service
+     * @memberof EventsDrawerComponent
+     */
+    @service modalsManager;
+
+    /**
+     * Notifications service
+     *
+     * @service
+     * @memberof EventsDrawerComponent
+     */
+    @service notifications;
 
     /**
      * The list of drivers to display, tracked for reactivity.
@@ -55,20 +73,36 @@ export default class EventsDrawerComponent extends Component {
     @tracked table = null;
 
     /**
+     * The pagination page.
+     * @tracked
+     */
+    @tracked page = 1;
+
+    /**
+     * The meta for pagination from response.
+     * @tracked
+     */
+    @tracked meta = {};
+
+    /**
      * The configuration for table columns including details like label, valuePath, and cellComponent,
      * tracked for reactivity.
      * @tracked
      */
     @tracked columns = [
         {
+            label: 'Event',
+            valuePath: 'config.alias',
+            width: '100px',
+            cellComponent: 'table/cell/anchor',
+            onClick: this.viewEventDetails,
+        },
+        {
             label: 'Event Code',
             valuePath: 'code',
             width: '60px',
-        },
-        {
-            label: 'Device',
-            valuePath: 'device.device_name',
-            width: '80px',
+            cellComponent: 'table/cell/anchor',
+            onClick: this.viewEventDetails,
         },
         {
             label: 'Vehicle',
@@ -76,10 +110,15 @@ export default class EventsDrawerComponent extends Component {
             width: '100px',
         },
         {
-            label: 'Location',
-            valuePath: 'location',
-            cellComponent: 'table/cell/point',
-            width: '100px',
+            label: 'Timestamp',
+            valuePath: 'timestamp',
+            width: '90px',
+            wrapperClass: 'flex items-center justify-end',
+        },
+        {
+            label: 'Speed',
+            valuePath: 'speed',
+            width: '80px',
         },
         {
             label: 'State',
@@ -87,15 +126,38 @@ export default class EventsDrawerComponent extends Component {
             width: '80px',
         },
         {
-            label: 'Mileage',
-            valuePath: 'mileage',
+            label: 'Severity',
+            valuePath: 'config.severity',
             width: '80px',
         },
         {
-            label: 'Created',
-            valuePath: 'createdAt',
-            width: '90px',
-            wrapperClass: 'flex items-center justify-end',
+            label: '',
+            cellComponent: 'table/cell/dropdown',
+            ddButtonText: false,
+            ddButtonIcon: 'ellipsis-h',
+            ddButtonIconPrefix: 'fas',
+            ddMenuLabel: 'Event Actions',
+            cellClassNames: 'overflow-visible',
+            wrapperClass: 'flex items-center justify-end mx-2',
+            width: '10%',
+            actions: [
+                {
+                    label: 'Resolve event...',
+                    fn: this.resolveEvents,
+                },
+                {
+                    label: 'View event details...',
+                    fn: this.viewEventDetails,
+                },
+                {
+                    label: 'Locate event...',
+                    fn: this.locateEvent,
+                },
+            ],
+            sortable: false,
+            filterable: false,
+            resizable: false,
+            searchable: false,
         },
     ];
 
@@ -106,6 +168,17 @@ export default class EventsDrawerComponent extends Component {
         super(...arguments);
         this.liveMap = this.args.liveMap;
         this.fetchAllEvents();
+    }
+
+    /**
+     * Handle page change event.
+     *
+     * @param {Number} page
+     * @memberof EventsDrawerComponent
+     */
+    @action onPageChange(page) {
+        this.page = page;
+        this.fetchAllEvents({ page });
     }
 
     /**
@@ -126,15 +199,17 @@ export default class EventsDrawerComponent extends Component {
      * @return {Array}
      * @memberof EventsDrawerComponent
      */
-    setEvents(events = []) {
-        if (isArray(events)) {
-            const eventsObjects = events.map(createFlespiEventObject);
+    setEvents({ vehicle_device_events, meta }) {
+        this.meta = meta;
+
+        if (isArray(vehicle_device_events)) {
+            const eventsObjects = vehicle_device_events.map(createFlespiEventObject);
 
             this.events = eventsObjects;
             this._events = eventsObjects;
         }
 
-        return events;
+        return vehicle_device_events;
     }
 
     /**
@@ -162,5 +237,71 @@ export default class EventsDrawerComponent extends Component {
      */
     @action performSearch({ target: { value } }) {
         this.search(value);
+    }
+
+    /**
+     * Action to perform a comment based on the input event's value.
+     *
+     * @param {Event} event - The input event containing the comment value.
+     */
+    @action resolveEvents(event) {
+        let events = [];
+
+        if (isArray(event)) {
+            events = event.map(({ uuid }) => uuid);
+        } else {
+            events = [event.uuid];
+        }
+
+        this.modalsManager.show('modals/comment-form', {
+            title: 'Close Events',
+            acceptButtonText: 'Close Events',
+            acceptButtonIcon: 'check',
+            comment: null,
+            confirm: (modal) => {
+                modal.startLoading();
+                // get required input
+                const comment = modal.getOption('comment');
+
+                // send comment to mark as resolved
+                return this.fetch
+                    .post('events/resolve', { comment, events }, { namespace: 'flespi/int/v1' })
+                    .then(() => {
+                        this.notifications.success('Events resolved and closed.');
+                        this.fetchAllEvents({ page: 1 });
+                    })
+                    .catch((error) => {
+                        this.notifications.serverError(error);
+                    });
+            },
+        });
+    }
+
+    /**
+     * Action to perform a comment based on the input event's value.
+     *
+     * @param {Event} event - The input event containing the detail value.
+     */
+    @action viewEventDetails(event) {
+        this.modalsManager.show('modals/event-detail', {
+            title: 'Event detail',
+            hideDeclineButton: true,
+            acceptButtonText: 'Done',
+            acceptButtonIcon: 'check',
+            event,
+        });
+    }
+
+    @action locateEvent(event) {
+        const { leafletMap } = this.liveMap;
+        const coordinates = event.location.coordinates.reverse();
+        const icon = L.divIcon({ className: 'flespi-event-marker', iconSize: [18, 18] });
+        const marker = L.marker(coordinates, { title: event.code, icon });
+        // add marker to map
+        marker.addTo(leafletMap);
+        // bind tooltop to marker
+        marker.bindTooltip(event.code).openTooltip();
+        // fly to the event position
+        leafletMap.flyTo(coordinates);
     }
 }
