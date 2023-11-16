@@ -91,6 +91,20 @@ export default class EventsDrawerComponent extends Component {
      */
     @tracked columns = [
         {
+            label: 'Event',
+            valuePath: 'config.alias',
+            width: '100px',
+            cellComponent: 'table/cell/anchor',
+            onClick: this.viewEventDetails,
+        },
+        {
+            label: 'Event Code',
+            valuePath: 'code',
+            width: '60px',
+            cellComponent: 'table/cell/anchor',
+            onClick: this.viewEventDetails,
+        },
+        {
             label: 'Vehicle',
             valuePath: 'device.vehicle.display_name',
             width: '100px',
@@ -102,11 +116,6 @@ export default class EventsDrawerComponent extends Component {
             wrapperClass: 'flex items-center justify-end',
         },
         {
-            label: 'Event Code',
-            valuePath: 'code',
-            width: '60px',
-        },
-        {
             label: 'Speed',
             valuePath: 'speed',
             width: '80px',
@@ -114,6 +123,11 @@ export default class EventsDrawerComponent extends Component {
         {
             label: 'State',
             valuePath: 'state',
+            width: '80px',
+        },
+        {
+            label: 'Severity',
+            valuePath: 'config.severity',
             width: '80px',
         },
         {
@@ -129,7 +143,7 @@ export default class EventsDrawerComponent extends Component {
             actions: [
                 {
                     label: 'Resolve event...',
-                    fn: this.resolveEvent,
+                    fn: this.resolveEvents,
                 },
                 {
                     label: 'View event details...',
@@ -156,6 +170,12 @@ export default class EventsDrawerComponent extends Component {
         this.fetchAllEvents();
     }
 
+    /**
+     * Handle page change event.
+     *
+     * @param {Number} page
+     * @memberof EventsDrawerComponent
+     */
     @action onPageChange(page) {
         this.page = page;
         this.fetchAllEvents({ page });
@@ -224,7 +244,7 @@ export default class EventsDrawerComponent extends Component {
      *
      * @param {Event} event - The input event containing the comment value.
      */
-    @action resolveEvent(event) {
+    @action resolveEvents(event) {
         let events = [];
 
         if (isArray(event)) {
@@ -234,9 +254,9 @@ export default class EventsDrawerComponent extends Component {
         }
 
         this.modalsManager.show('modals/comment-form', {
-            title: 'Close event',
-            acceptButtonIcon: 'save',
-            resolvedAt: null,
+            title: 'Close Events',
+            acceptButtonText: 'Close Events',
+            acceptButtonIcon: 'check',
             comment: null,
             confirm: (modal) => {
                 modal.startLoading();
@@ -247,7 +267,8 @@ export default class EventsDrawerComponent extends Component {
                 return this.fetch
                     .post('events/resolve', { comment, events }, { namespace: 'flespi/int/v1' })
                     .then(() => {
-                        this.notifications.success('Events marked as resolved');
+                        this.notifications.success('Events resolved and closed.');
+                        this.fetchAllEvents({ page: 1 });
                     })
                     .catch((error) => {
                         this.notifications.serverError(error);
@@ -255,30 +276,32 @@ export default class EventsDrawerComponent extends Component {
             },
         });
     }
-    /**
-     * Action to perform a comment based on the input event's value.
-     *
-     * @param {Event} event - The input event containing the comment value.
-     */
-
-    @action resolveSelectedEvents() {
-        return this.resolveEvent(this.table.selectedRows);
-    }
 
     /**
      * Action to perform a comment based on the input event's value.
      *
      * @param {Event} event - The input event containing the detail value.
      */
-
     @action viewEventDetails(event) {
         this.modalsManager.show('modals/event-detail', {
             title: 'Event detail',
-            event,
             hideDeclineButton: true,
-            hideAcceptButton: true,
+            acceptButtonText: 'Done',
+            acceptButtonIcon: 'check',
+            event,
         });
     }
 
-    @action locateEvent(event) {}
+    @action locateEvent(event) {
+        const { leafletMap } = this.liveMap;
+        const coordinates = event.location.coordinates.reverse();
+        const icon = L.divIcon({ className: 'flespi-event-marker', iconSize: [18, 18] });
+        const marker = L.marker(coordinates, { title: event.code, icon });
+        // add marker to map
+        marker.addTo(leafletMap);
+        // bind tooltop to marker
+        marker.bindTooltip(event.code).openTooltip();
+        // fly to the event position
+        leafletMap.flyTo(coordinates);
+    }
 }

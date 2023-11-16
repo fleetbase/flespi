@@ -4,9 +4,9 @@
     </label>
     <div class="flex flex-row items-center">
         {{#if (safe-has this.table "selectedRows")}}
-            <Button @type="primary" @icon="check" @size="sm" @text="Resolve Events" @onClick={{this.resolveSelectedEvents}} @wrapperClass="mr-2" />
+            <Button @type="primary" @icon="check" @size="sm" @text="Resolve Events" @onClick={{fn this.resolveEvents this.table.selectedRows}} @wrapperClass="mr-2" />
         {{/if}}
-        <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.onPageChange}} />
+        <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.onPageChange}} @metaInfoClass="mr-2" />
     </div>
 </div>
 

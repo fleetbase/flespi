@@ -1,10 +1,11 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <div class="input-group">
-            <label>
-                Select command
-            </label>
-            <SendCommand @onCommandProperties={{@options.onCommandProperties}} @onCommandSelected={{@options.onCommandSelected}} @value={{@options.device.meta}} class="w-full form-input form-select form-datalist" />
-        </div>
+        <InputGroup @name="Select command">
+            <div class="fleetbase-power-select dark:text-white">
+                <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{@options.selectedCommand}} @searchField="name" @onChange={{fn (mut @options.selectedCommand)}} @options={{@options.assignedCommands}} @triggerClass="form-select form-input" @placeholder="Select command..." as |command|>
+                    {{command.name}}
+                </PowerSelect>
+            </div>
+        </InputGroup>
     </div>
 </Modal::Default>

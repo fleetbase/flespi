@@ -3,22 +3,22 @@ import { setupRenderingTest } from 'dummy/tests/helpers';
 import { render } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
-module('Integration | Component | modals/assign-commands-form', function (hooks) {
+module('Integration | Component | modals/assign-commands', function (hooks) {
   setupRenderingTest(hooks);
 
   test('it renders', async function (assert) {
     // Set any properties with this.set('myProperty', 'value');
     // Handle any actions with this.set('myAction', function(val) { ... });
 
-    await render(hbs`<Modals::AssignCommandsForm />`);
+    await render(hbs`<Modals::AssignCommands />`);
 
     assert.dom(this.element).hasText('');
 
     // Template block usage:
     await render(hbs`
-      <Modals::AssignCommandsForm>
+      <Modals::AssignCommands>
         template block text
-      </Modals::AssignCommandsForm>
+      </Modals::AssignCommands>
     `);
 
     assert.dom(this.element).hasText('template block text');

@@ -60,7 +60,7 @@ export default class FlespiEngine extends Engine {
                     ...contextmenuItems,
                     ...commands.map((command) => {
                         return {
-                            text: `${command.device.device_name}: ${command.schema.title}`,
+                            text: `${command.device.device_name}: ${command.name}`,
                             callback: () => {
                                 return flespiService.sendCommandFromDevice(command.device, command);
                             },

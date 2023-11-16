@@ -7,6 +7,8 @@ export default class FlespiSettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @tracked streamUrl;
+    @tracked eventSettings = [];
+    @tracked eventSeverityOptions = [1, 2, 3, 4];
     @tracked isLoading = false;
 
     constructor() {
@@ -17,8 +19,9 @@ export default class FlespiSettingsComponent extends Component {
     loadFlespiOptions() {
         this.fetch
             .get('settings', {}, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl }) => {
+            .then(({ streamUrl, eventSettings }) => {
                 this.streamUrl = streamUrl;
+                this.eventSettings = eventSettings;
             })
             .catch((error) => {
                 this.notifications.serverError(error);
@@ -29,9 +32,11 @@ export default class FlespiSettingsComponent extends Component {
         this.isLoading = true;
 
         this.fetch
-            .post('settings', { streamUrl: this.streamUrl }, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl }) => {
+            .post('settings', { streamUrl: this.streamUrl, eventSettings: this.eventSettings }, { namespace: 'flespi/int/v1' })
+            .then(({ streamUrl, eventSettings }) => {
                 this.streamUrl = streamUrl;
+                this.eventSettings = eventSettings;
+                this.notifications.success('Flespi configuration saved successfully.');
             })
             .catch((error) => {
                 this.notifications.serverError(error);
@@ -39,5 +44,14 @@ export default class FlespiSettingsComponent extends Component {
             .finally(() => {
                 this.isLoading = false;
             });
+    }
+
+    @action createEventConfig() {
+        const eventConfig = { code: null, alias: null, severity: null };
+        this.eventSettings.pushObject(eventConfig);
+    }
+
+    @action removeEventConfig(index) {
+        this.eventSettings.removeAt(index);
     }
 }
