@@ -1,9 +1,0 @@
-<div class="h-48 overflow-y-scroll">
-    <div class="w-full">
-        {{#each this.columnsCommand as |column|}}
-            <div>
-                <Checkbox @value={{column.value}} @label={{concat column.schema.title " [" column.name "]"}} @onToggle={{fn this.selectColumn column}} @helpText={{column.helpText}} />
-            </div>
-        {{/each}}
-    </div>
-</div>
