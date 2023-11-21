@@ -21,6 +21,7 @@ class EventController extends FleetOpsController
     {
         // set the default limit
         $limit = $request->input('limit', 20);
+        $code = $request->input('code');
 
         // get events config
         $eventSettings = Setting::lookup('flespi.event_settings', []);
@@ -36,7 +37,16 @@ class EventController extends FleetOpsController
                     }
                 );
             }
-        )->where('provider', 'flespi')->whereNull('resolved_at')->with(['device.vehicle'])->paginate($limit);
+        )->where(
+            function ($q) use ($code) {
+                $q->where('provider', 'flespi');
+                $q->whereNull('resolved_at');
+
+                if ($code) {
+                    $q->where('code', $code);
+                }
+            }
+        )->with(['device.vehicle'])->paginate($limit);
 
         // get the device events collection
         $events = $paginatedEvents->getCollection();
@@ -68,5 +78,10 @@ class EventController extends FleetOpsController
         ]);
 
         return response()->json(['result' => $result]);
+    }
+
+    public function getFilterableEventCodes() 
+    {
+        return VehicleDeviceEvent::selectRaw('distinct(code)')->get()->pluck('code');
     }
 }
