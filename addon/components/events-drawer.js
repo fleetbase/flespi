@@ -84,7 +84,6 @@ export default class EventsDrawerComponent extends Component {
      */
     @tracked meta = {};
 
-
     /**
      * Event codes to filter by.
      * @tracked
@@ -92,6 +91,14 @@ export default class EventsDrawerComponent extends Component {
     @tracked filterableCodes = [];
 
     @tracked filterCode;
+
+    /**
+     * Event vehicle to filter by.
+     * @tracked
+     */
+    @tracked filterableVehicles = [];
+
+    @tracked filterVehicle;
 
     /**
      * The configuration for table columns including details like label, valuePath, and cellComponent,
@@ -178,6 +185,7 @@ export default class EventsDrawerComponent extends Component {
         this.liveMap = this.args.liveMap;
         this.fetchAllEvents();
         this.fetchEventCodes();
+        this.fetchEventVehicles();
     }
 
     /**
@@ -201,6 +209,16 @@ export default class EventsDrawerComponent extends Component {
         this.fetchAllEvents({ code });
     }
 
+    @action onFilterByEventVehicle(vehicle) {
+        this.filterCode = vehicle;
+
+        if (vehicle === null) {
+            return this.fetchAllEvents();
+        }
+
+        this.fetchAllEvents({ code });
+    }
+
     /**
      * Fetch all flespi device events
      *
@@ -215,6 +233,12 @@ export default class EventsDrawerComponent extends Component {
     fetchEventCodes() {
         return this.fetch.get('events/codes', {}, { namespace: 'flespi/int/v1' }).then((codes) => {
             this.filterableCodes = codes;
+        });
+    }
+
+    fetchEventVehicles() {
+        return this.fetch.get('events/vehicles', {}, { namespace: 'flespi/int/v1' }).then((vehicle) => {
+            this.filterVehicle = vehicle;
         });
     }
 

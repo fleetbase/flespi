@@ -17,6 +17,19 @@
             >
                 {{code}}
             </PowerSelect>
+            <PowerSelect
+                @renderInPlace={{true}}
+                @searchEnabled={{true}}
+                @selected={{this.filterVehicle}}
+                @onChange={{this.onFilterByEventVehicle}}
+                @options={{this.filterableCodes}}
+                @triggerClass="form-select form-input w-32"
+                @placeholder="Filter by event vehicles..."
+                @allowClear={{true}}
+                as |vehicle|
+            >
+                {{vehicle}}
+            </PowerSelect>
         </div>
     </div>
     <div class="flex flex-row items-center">
