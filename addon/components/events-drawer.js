@@ -3,6 +3,7 @@ import { isArray } from '@ember/array';
 import { action, get } from '@ember/object';
 import { inject as service } from '@ember/service';
 import { isBlank } from '@ember/utils';
+import { capitalize } from '@ember/string';
 import { tracked } from '@glimmer/tracking';
 import { format } from 'date-fns';
 
@@ -89,15 +90,8 @@ export default class EventsDrawerComponent extends Component {
      * @tracked
      */
     @tracked filterableCodes = [];
-
+    @tracked filterParams = {};
     @tracked filterCode;
-
-    /**
-     * Event vehicle to filter by.
-     * @tracked
-     */
-    @tracked filterableVehicles = [];
-
     @tracked filterVehicle;
 
     /**
@@ -185,7 +179,6 @@ export default class EventsDrawerComponent extends Component {
         this.liveMap = this.args.liveMap;
         this.fetchAllEvents();
         this.fetchEventCodes();
-        this.fetchEventVehicles();
     }
 
     /**
@@ -199,24 +192,35 @@ export default class EventsDrawerComponent extends Component {
         this.fetchAllEvents({ page });
     }
 
-    @action onFilterByEventCode(code) {
-        this.filterCode = code;
+    @action onFilterChange(param, value) {
+        // set tracked param
+        const trackedParamName = `filter${capitalize(param)}`;
+        this[trackedParamName] = value;
 
-        if (code === null) {
-            return this.fetchAllEvents();
-        }
+        // Update filter params object
+        const filterParams = {
+            ...this.filterParams,
+            [param]: value,
+        };
 
-        this.fetchAllEvents({ code });
+        // Filter empty/null values from params
+        Object.keys(filterParams).forEach((key) => {
+            if (isBlank(filterParams[key])) {
+                delete filterParams[key];
+            }
+        });
+
+        // Refetch
+        this.filterParams = filterParams;
+        this.fetchAllEvents(filterParams);
     }
 
-    @action onFilterByEventVehicle(vehicle) {
-        this.filterCode = vehicle;
+    @action setVehicleFilter(vehicle) {
+        this.filterVehicle = vehicle;
 
-        if (vehicle === null) {
-            return this.fetchAllEvents();
+        if (!vehicle) {
+            this.onFilterChange('vehicle', null);
         }
-
-        this.fetchAllEvents({ code });
     }
 
     /**
@@ -233,12 +237,6 @@ export default class EventsDrawerComponent extends Component {
     fetchEventCodes() {
         return this.fetch.get('events/codes', {}, { namespace: 'flespi/int/v1' }).then((codes) => {
             this.filterableCodes = codes;
-        });
-    }
-
-    fetchEventVehicles() {
-        return this.fetch.get('events/vehicles', {}, { namespace: 'flespi/int/v1' }).then((vehicle) => {
-            this.filterVehicle = vehicle;
         });
     }
 

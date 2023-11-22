@@ -1,4 +1,3 @@
-
 <?php
 
 namespace Fleetbase\Flespi\Http\Controllers;
@@ -29,17 +28,7 @@ class EventController extends FleetOpsController
         $eventSettings = Setting::lookup('flespi.event_settings', []);
 
         /** @var \Illuminate\Pagination\LengthAwarePaginator $paginatedEvents */
-        $paginatedEvents = VehicleDeviceEvent::whereHas(
-            'device',
-            function ($q) {
-                $q->whereHas(
-                    'vehicle',
-                    function ($q) {
-                        $q->where('company_uuid', session('company'));
-                    }
-                );
-            }
-        )->where(
+        $paginatedEvents = VehicleDeviceEvent::where(
             function ($q) use ($code, $vehicle) {
                 $q->where('provider', 'flespi');
                 $q->whereNull('resolved_at');
@@ -94,7 +83,7 @@ class EventController extends FleetOpsController
     }
 
     public function getFilterableEventsVehicle(){
-        return VehicleDeviceEvent::selectRaw('distinct(vehicle_device_uuid)')->get()->pluck('vehicle_uuid');
+        return VehicleDeviceEvent::selectRaw('distinct(vehicle_device_uuid)')->get()->pluck('vehicle_device_uuid');
     }
 
 }
