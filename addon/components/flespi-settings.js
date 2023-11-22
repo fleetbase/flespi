@@ -8,6 +8,7 @@ export default class FlespiSettingsComponent extends Component {
     @service notifications;
     @tracked streamUrl;
     @tracked eventSettings = [];
+    @tracked filteredEvents = [];
     @tracked eventSeverityOptions = [1, 2, 3, 4];
     @tracked isLoading = false;
 
@@ -19,9 +20,10 @@ export default class FlespiSettingsComponent extends Component {
     loadFlespiOptions() {
         this.fetch
             .get('settings', {}, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl, eventSettings }) => {
+            .then(({ streamUrl, eventSettings, filteredEvents }) => {
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
+                this.filteredEvents = filteredEvents;
             })
             .catch((error) => {
                 this.notifications.serverError(error);
@@ -32,10 +34,11 @@ export default class FlespiSettingsComponent extends Component {
         this.isLoading = true;
 
         this.fetch
-            .post('settings', { streamUrl: this.streamUrl, eventSettings: this.eventSettings }, { namespace: 'flespi/int/v1' })
+            .post('settings', { streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents }, { namespace: 'flespi/int/v1' })
             .then(({ streamUrl, eventSettings }) => {
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
+                this.filteredEvents = filteredEvents;
                 this.notifications.success('Flespi configuration saved successfully.');
             })
             .catch((error) => {
@@ -53,5 +56,19 @@ export default class FlespiSettingsComponent extends Component {
 
     @action removeEventConfig(index) {
         this.eventSettings.removeAt(index);
+    }
+
+    @action addEvent(eventCode) {
+        this.filteredEvents.push(eventCode);
+    }
+
+    /**
+     * Remove a tag from the issue tags.
+     *
+     * @param {Number} index
+     * @memberof IssueFormPanelComponent
+     */
+    @action removeEvent(index) {
+        this.filteredEvents.removeAt(index);
     }
 }
