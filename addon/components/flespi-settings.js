@@ -47,7 +47,7 @@ export default class FlespiSettingsComponent extends Component {
     }
 
     @action createEventConfig() {
-        const eventConfig = { code: null, alias: null, severity: null };
+        const eventConfig = { code: null, alias: null, din_alias: null, dout_alias: null, severity: null };
         this.eventSettings.pushObject(eventConfig);
     }
 

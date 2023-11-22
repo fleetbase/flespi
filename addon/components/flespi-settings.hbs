@@ -16,6 +16,8 @@
                     </div>
                     <InputGroup @name="Event Code" @value={{event.code}} />
                     <InputGroup @name="Event Alias" @value={{event.alias}} />
+                    <InputGroup @name="Event Din Alias" @value={{event.din_alias}} />
+                    <InputGroup @name="Event Dout Alias" @value={{event.dout_alias}} />
                     <InputGroup @name="Event Severity">
                         <Select @options={{this.eventSeverityOptions}} @value={{event.severity}} @onSelect={{fn (mut event.severity)}} @placeholder="Select event severity" />
                     </InputGroup>
