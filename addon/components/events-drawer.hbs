@@ -42,11 +42,11 @@
                             </ModelSelect>
                             <DatePicker
                                 @value={{@value}}
-                                @onSelect={{this.onChange}}
-                                @placeholder={{@placeholder}}
+                                @onSelect={{this.setCreatedAtFilter}}
+                                @placeholder="Filter by event date..."
                                 @range={{true}}
                                 @toggleSelected={{false}}
-                                @autoClose={{false}}
+                                @autoClose={{true}}
                                 class="filter-date-input form-input-sm w-full flex-1"
                             />
                         </div>

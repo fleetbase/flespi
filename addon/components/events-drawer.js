@@ -1,9 +1,9 @@
-import Component from '@glimmer/component';
 import { isArray } from '@ember/array';
 import { action, get } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { classify } from '@ember/string';
 import { isBlank } from '@ember/utils';
-import { capitalize } from '@ember/string';
+import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { format } from 'date-fns';
 
@@ -93,6 +93,7 @@ export default class EventsDrawerComponent extends Component {
     @tracked filterParams = {};
     @tracked filterCode;
     @tracked filterVehicle;
+    @tracked filterCreatedAt;
 
     /**
      * The configuration for table columns including details like label, valuePath, and cellComponent,
@@ -194,7 +195,7 @@ export default class EventsDrawerComponent extends Component {
 
     @action onFilterChange(param, value) {
         // set tracked param
-        const trackedParamName = `filter${capitalize(param)}`;
+        const trackedParamName = `filter${classify(param)}`;
         this[trackedParamName] = value;
 
         // Update filter params object
@@ -221,6 +222,10 @@ export default class EventsDrawerComponent extends Component {
         if (!vehicle) {
             this.onFilterChange('vehicle', null);
         }
+    }
+
+    @action setCreatedAtFilter({ formattedDate }) {
+        this.onFilterChange('created_at', formattedDate);
     }
 
     /**
