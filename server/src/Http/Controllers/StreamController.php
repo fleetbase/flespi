@@ -43,6 +43,7 @@ class StreamController extends Controller
 
             // get critical parameters from the telematics
             // $deviceTypeId = Utils::getFlespiEventProperty($event, 'device.type.id');
+            $events = Utils::getFlespiEventProperty($event, 'filteredEvents');
             $latitude = Utils::getFlespiEventProperty($event, 'position.latitude');
             $longitude = Utils::getFlespiEventProperty($event, 'position.longitude');
             $speed =  Utils::getFlespiEventProperty($event, 'position.speed', '0');
@@ -55,7 +56,7 @@ class StreamController extends Controller
             $state = Utils::getFlespiEventProperty($event, 'vehicle.state');
             $code = Utils::getFlespiEventProperty($event, 'report.code');
             $reason = Utils::getFlespiEventProperty($event, 'report.reason');
-
+        
             // Create the location point if latitude and longitude exists
             $location = new Point(0, 0);
 
@@ -91,7 +92,8 @@ class StreamController extends Controller
                     'mileage' => $mileage,
                     'state' => $state,
                     'code' => $code,
-                    'reason' => $reason
+                    'reason' => $reason,
+                    'comment'=>$events
                 ]);
 
                 // Update the vehicle device with relevant
