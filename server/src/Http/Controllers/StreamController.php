@@ -31,19 +31,27 @@ class StreamController extends Controller
         // Get incoming stream events
         $events = $request->all();
 
+        // Get the flespi filtered events
+        $filteredEvents = Setting::lookup('flespi.filtered_events', []);
+
         // Iterate stream events
         foreach ($events as $event) {
             // get the device id the event is for
             $deviceId = Utils::getFlespiEventProperty($event, 'device.id');
+            $code = Utils::getFlespiEventProperty($event, 'report.code');
 
             // if no device id then we can't update
             if (!$deviceId) {
                 continue;
             }
 
+            // If this event is not included in the filtered events then don't log it
+            if (!empty($filteredEvents) && !in_array($code, $filteredEvents)) {
+                continue;
+            }
+
             // get critical parameters from the telematics
             // $deviceTypeId = Utils::getFlespiEventProperty($event, 'device.type.id');
-            $events = Utils::getFlespiEventProperty($event, 'filteredEvents');
             $latitude = Utils::getFlespiEventProperty($event, 'position.latitude');
             $longitude = Utils::getFlespiEventProperty($event, 'position.longitude');
             $speed =  Utils::getFlespiEventProperty($event, 'position.speed', '0');
@@ -54,7 +62,6 @@ class StreamController extends Controller
             $ident = Utils::getFlespiEventProperty($event, 'ident');
             $protocol = Utils::getFlespiEventProperty($event, 'protocol.id');
             $state = Utils::getFlespiEventProperty($event, 'vehicle.state');
-            $code = Utils::getFlespiEventProperty($event, 'report.code');
             $reason = Utils::getFlespiEventProperty($event, 'report.reason');
         
             // Create the location point if latitude and longitude exists
@@ -92,8 +99,7 @@ class StreamController extends Controller
                     'mileage' => $mileage,
                     'state' => $state,
                     'code' => $code,
-                    'reason' => $reason,
-                    'comment'=>$events
+                    'reason' => $reason
                 ]);
 
                 // Update the vehicle device with relevant
