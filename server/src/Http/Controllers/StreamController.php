@@ -5,6 +5,7 @@ namespace Fleetbase\Flespi\Http\Controllers;
 use Fleetbase\FleetOps\Models\Position;
 use Fleetbase\FleetOps\Models\VehicleDevice;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
+use Fleetbase\Models\Setting;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Flespi\FlespiEventHandler;

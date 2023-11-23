@@ -59,7 +59,7 @@ export default class FlespiSettingsComponent extends Component {
     }
 
     @action addEvent(eventCode) {
-        this.filteredEvents.push(eventCode);
+        this.filteredEvents.pushObject(eventCode);
     }
 
     /**
