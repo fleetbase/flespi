@@ -44,7 +44,7 @@ class FlespiController extends Controller
 
         // get filtered events settings
         $filteredEvents = Setting::lookup('flespi.filtered_events', []);
-        Utils::sqlDump($filteredEvents);
+        
         return response()->json([
             'streamUrl' => $streamUrl,
             'stream' => $stream,
