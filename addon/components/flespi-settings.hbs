@@ -1,14 +1,14 @@
 <div class="space-y-4">
     <ContentPanel @title="Flespi Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
         <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
-            {{!-- template-lint-disable require-input-label --}}
+            {{! template-lint-disable require-input-label }}
             <Input @value={{this.streamUrl}} placeholder="Set the primary stream URL" class="form-input form-input-sm w-full" disabled={{this.isLoading}} />
         </InputGroup>
     </ContentPanel>
-    
+
     <ContentPanel @title="Flespi Events Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
         <Button @text="Configure an event" @icon="magic" @onClick={{this.createEventConfig}} />
-        <div class="space-y-2 {{if this.eventSettings "mt-4"}}">
+        <div class="space-y-2 {{if this.eventSettings 'mt-4'}}">
             {{#each this.eventSettings as |event index|}}
                 <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
                     <div class="flex justify-end flex-1 mb-2">
@@ -16,6 +16,8 @@
                     </div>
                     <InputGroup @name="Event Code" @value={{event.code}} />
                     <InputGroup @name="Event Alias" @value={{event.alias}} />
+                    <InputGroup @name="Event Din Alias" @value={{event.din_alias}} />
+                    <InputGroup @name="Event Dout Alias" @value={{event.dout_alias}} />
                     <InputGroup @name="Event Severity">
                         <Select @options={{this.eventSeverityOptions}} @value={{event.severity}} @onSelect={{fn (mut event.severity)}} @placeholder="Select event severity" />
                     </InputGroup>
@@ -26,6 +28,23 @@
                 </div>
             {{/each}}
         </div>
+    </ContentPanel>
+
+    <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <InputGroup @name="Event Config">
+            <TagInput
+                class="form-input"
+                @placeholder="Add the events you only want to receive"
+                @value={{this.filteredEvents}}
+                @allowSpacesInTags={{false}}
+                @tags={{this.filteredEvents}}
+                @addTag={{this.addEvent}}
+                @removeTagAtIndex={{this.removeEvent}}
+                as |event|
+            >
+                {{event}}
+            </TagInput>
+        </InputGroup>
     </ContentPanel>
 </div>
 

@@ -14,6 +14,7 @@ use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
 use Grimzy\LaravelMysqlSpatial\Types\Point;
 
+
 class FlespiController extends Controller
 {
     public function welcome()
@@ -41,17 +42,23 @@ class FlespiController extends Controller
         // get events settings
         $eventSettings = Setting::lookup('flespi.event_settings', []);
 
+        // get filtered events settings
+        $filteredEvents = Setting::lookup('flespi.filtered_events', []);
+        
         return response()->json([
             'streamUrl' => $streamUrl,
             'stream' => $stream,
-            'eventSettings' => $eventSettings
+            'eventSettings' => $eventSettings,
+            'filteredEvents' => $filteredEvents
         ]);
+  
     }
 
     public function saveSettings(Request $request)
     {
         $streamUrl = $request->input('streamUrl');
         $eventSettings = $request->array('eventSettings');
+        $filteredEvents = $request->array('filteredEvents');
         $primaryStream = Stream::getPrimaryStream();
 
         if ($primaryStream) {
@@ -65,10 +72,16 @@ class FlespiController extends Controller
         // save event settings
         Setting::configure('flespi.event_settings', $eventSettings);
 
+        // save filtered events settings
+        Setting::configure('flespi.filtered_events', $filteredEvents);
+
         return response()->json([
             'streamUrl' => $streamUrl,
             'stream' => $primaryStream,
-            'eventSettings' => $eventSettings
+            'eventSettings' => $eventSettings,
+            'filteredEvents' => $filteredEvents
         ]);
+
+
     }
 }
