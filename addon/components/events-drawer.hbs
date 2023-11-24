@@ -1,7 +1,60 @@
 <div class="flex flex-row items-center justify-between px-5 py-2 border-b border-gray-200 dark:border-gray-700">
-    <label>
-        <Input @value={{this.query}} {{on "input" this.performSearch}} @type="text" class="form-input form-input-sm w-60" placeholder="Filter events by keyword..." />
-    </label>
+    <div class="flex flex-row items-center">
+        <label>
+            <Input @value={{this.query}} {{on "input" this.performSearch}} @type="text" class="form-input form-input-sm w-60" placeholder="Filter events by keyword..." />
+        </label>
+        <div class="ml-2">
+            <DropdownButton @text="Filter" @icon="filter" @size="xs">
+                <div class="filters-dropdown-container">
+                    <div class="filters-dropdown-header">
+                        <h4>{{or @dropdownHeaderText "Filters"}}</h4>
+                    </div>
+                    <div class="filters-dropdown-body">
+                        <div class="grid grid-cols-3 lg:grid-cols-3 sm:grid-cols-1 gap-2 w-full mb-4">
+                            <div class="fleetbase-power-select dark:text-white">
+                                <PowerSelect
+                                    @renderInPlace={{true}}
+                                    @searchEnabled={{true}}
+                                    @selected={{this.filterCode}}
+                                    @onChange={{fn this.onFilterChange "code"}}
+                                    @options={{this.filterableCodes}}
+                                    @allowClear={{true}}
+                                    @triggerClass="form-select form-input"
+                                    @placeholder="Filter by code..."
+                                    as |code|
+                                >
+                                    {{code}}
+                                </PowerSelect>
+                            </div>
+                            <ModelSelect
+                                @modelName="vehicle"
+                                @selectedModel={{this.filterVehicle}}
+                                @placeholder="Filter by vehicle..."
+                                @triggerClass="form-select form-input"
+                                @infiniteScroll={{false}}
+                                @renderInPlace={{true}}
+                                @allowClear={{true}}
+                                @onChange={{this.setVehicleFilter}}
+                                @onChangeId={{fn this.onFilterChange "vehicle"}}
+                                as |vehicle|
+                            >
+                                {{vehicle.display_name}}
+                            </ModelSelect>
+                            <DatePicker
+                                @value={{@value}}
+                                @onSelect={{this.setCreatedAtFilter}}
+                                @placeholder="Filter by event date..."
+                                @range={{true}}
+                                @toggleSelected={{false}}
+                                @autoClose={{true}}
+                                class="filter-date-input form-input-sm w-full flex-1"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </DropdownButton>
+        </div>
+    </div>
     <div class="flex flex-row items-center">
         {{#if (safe-has this.table "selectedRows")}}
             <Button @type="primary" @icon="check" @size="sm" @text="Resolve Events" @onClick={{fn this.resolveEvents this.table.selectedRows}} @wrapperClass="mr-2" />
@@ -10,4 +63,4 @@
     </div>
 </div>
 
-<Table @selectable={{true}} @canSelectAll={{true}} @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />
+<Table @selectable={{true}} @canSelectAll={{true}} @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />Ø

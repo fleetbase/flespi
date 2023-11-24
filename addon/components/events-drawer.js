@@ -1,8 +1,9 @@
-import Component from '@glimmer/component';
 import { isArray } from '@ember/array';
 import { action, get } from '@ember/object';
 import { inject as service } from '@ember/service';
+import { classify } from '@ember/string';
 import { isBlank } from '@ember/utils';
+import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { format } from 'date-fns';
 
@@ -83,6 +84,16 @@ export default class EventsDrawerComponent extends Component {
      * @tracked
      */
     @tracked meta = {};
+
+    /**
+     * Event codes to filter by.
+     * @tracked
+     */
+    @tracked filterableCodes = [];
+    @tracked filterParams = {};
+    @tracked filterCode;
+    @tracked filterVehicle;
+    @tracked filterCreatedAt;
 
     /**
      * The configuration for table columns including details like label, valuePath, and cellComponent,
@@ -168,6 +179,7 @@ export default class EventsDrawerComponent extends Component {
         super(...arguments);
         this.liveMap = this.args.liveMap;
         this.fetchAllEvents();
+        this.fetchEventCodes();
     }
 
     /**
@@ -181,6 +193,41 @@ export default class EventsDrawerComponent extends Component {
         this.fetchAllEvents({ page });
     }
 
+    @action onFilterChange(param, value) {
+        // set tracked param
+        const trackedParamName = `filter${classify(param)}`;
+        this[trackedParamName] = value;
+
+        // Update filter params object
+        const filterParams = {
+            ...this.filterParams,
+            [param]: value,
+        };
+
+        // Filter empty/null values from params
+        Object.keys(filterParams).forEach((key) => {
+            if (isBlank(filterParams[key])) {
+                delete filterParams[key];
+            }
+        });
+
+        // Refetch
+        this.filterParams = filterParams;
+        this.fetchAllEvents(filterParams);
+    }
+
+    @action setVehicleFilter(vehicle) {
+        this.filterVehicle = vehicle;
+
+        if (!vehicle) {
+            this.onFilterChange('vehicle', null);
+        }
+    }
+
+    @action setCreatedAtFilter({ formattedDate }) {
+        this.onFilterChange('created_at', formattedDate);
+    }
+
     /**
      * Fetch all flespi device events
      *
@@ -190,6 +237,12 @@ export default class EventsDrawerComponent extends Component {
      */
     fetchAllEvents(params = {}) {
         return this.fetch.get('events', params, { namespace: 'flespi/int/v1' }).then(this.setEvents.bind(this));
+    }
+
+    fetchEventCodes() {
+        return this.fetch.get('events/codes', {}, { namespace: 'flespi/int/v1' }).then((codes) => {
+            this.filterableCodes = codes;
+        });
     }
 
     /**
