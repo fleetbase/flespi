@@ -10,7 +10,7 @@ use Fleetbase\Flespi\FlespiResource;
 class Device extends FlespiResource
 {
     public string $device_type_id = '';
-    
+
     public function update(array $data)
     {
         return $this->adapter->update($this->id, $data);
@@ -34,11 +34,11 @@ class Device extends FlespiResource
      * collection to determine if a stream with the specified stream ID exists within
      * that collection.
      *
-     * @param string $streamId The ID of the stream to look for.
+     * @param string $streamId the ID of the stream to look for
      *
-     * @return bool True if a stream with the specified ID exists for the given device, false otherwise.
+     * @return bool true if a stream with the specified ID exists for the given device, false otherwise
      */
-    public function hasStream(string $streamId): bool 
+    public function hasStream(string $streamId): bool
     {
         return $this->adapter->hasStream($this->id, $streamId);
     }

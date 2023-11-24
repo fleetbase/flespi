@@ -6,7 +6,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Class Flespi
+ * Class Flespi.
  *
  * API wrapper for Flespi.
  */
@@ -14,59 +14,52 @@ class Flespi
 {
     /**
      * Singleton instance of the Flespi class.
-     *
-     * @var \Fleetbase\Flespi\Flespi|null
      */
     protected static ?Flespi $instance = null;
 
     /**
      * The adapter being used to make API calls on.
-     *
-     * @var \Fleetbase\Flespi\FlespiAdapter|null
      */
     protected static ?FlespiAdapter $adapter = null;
 
     /**
      * The resolvable Flespi resource.
-     *
-     * @var string|null
      */
     protected ?string $resolvable = null;
 
     /**
      * Determines if should resolve to a collection of resources.
-     *
-     * @var boolean
      */
     protected bool $shouldResolveCollection = false;
 
     /**
-     * @var string The access token for authentication.
+     * @var string the access token for authentication
      */
     protected string $accessToken;
 
     /**
-     * @var string The base URL for the Flespi API.
+     * @var string the base URL for the Flespi API
      */
     protected string $baseUrl = 'https://flespi.io';
 
     /**
      * Flespi constructor.
      *
-     * @param array $options Optional configuration settings including 'access_token' and 'base_url'.
+     * @param array $options optional configuration settings including 'access_token' and 'base_url'
      */
     public function __construct(array $options = [])
     {
         $this->accessToken = data_get($options, 'access_token', config('flespi.access_token'));
-        $this->baseUrl = data_get($options, 'base_url', config('flespi.base_url', $this->baseUrl));
+        $this->baseUrl     = data_get($options, 'base_url', config('flespi.base_url', $this->baseUrl));
     }
 
     /**
      * Returns a singleton instance of the Flespi class, optionally initialized with a resource.
      *
-     * @param array $options Optional configuration options for the instance.
-     * @param string|null $adapter Optional name of the adapter class to initialize.
-     * @return Flespi The singleton instance of the Flespi class.
+     * @param array       $options optional configuration options for the instance
+     * @param string|null $adapter optional name of the adapter class to initialize
+     *
+     * @return Flespi the singleton instance of the Flespi class
      */
     public static function instance(array $options = [], $adapter = null): Flespi
     {
@@ -82,45 +75,46 @@ class Flespi
     /**
      * Initializes and returns an instance of the specified adapter.
      *
-     * @param string $adapter The name of the resource class to initialize.
-     * @param array $options Optional configuration options for the adapter.
-     * @return mixed The initialized resource instance.
+     * @param string $adapter the name of the resource class to initialize
+     * @param array  $options optional configuration options for the adapter
+     *
+     * @return mixed the initialized resource instance
      */
     public static function use($adapter, array $options = [])
     {
         static::$adapter = new $adapter($options);
+
         return static::$adapter;
     }
 
     /**
      * Set the Resource which should be resolved from the API response.
      *
-     * @param string $resource
      * @param bool $asCollection - If should resolve to a collection of Resources
-     * @return \Fleetbase\Flespi\Flespi
      */
     public function setResolvable(string $resource, bool $asCollection = false): Flespi
     {
-        $this->resolvable = $resource;
+        $this->resolvable              = $resource;
         $this->shouldResolveCollection = $asCollection;
+
         return $this;
     }
 
     /**
      * Make a GET request to Flespi API.
      *
-     * @param string $endpoint The API endpoint, if an array it will be treated as $params.
-     * @param array  $params   The query parameters.
+     * @param string $endpoint the API endpoint, if an array it will be treated as $params
+     * @param array  $params   the query parameters
      *
-     * @return array|FlespiResource The response data.
+     * @return array|FlespiResource the response data
      *
-     * @throws \Exception If the HTTP request fails.
+     * @throws \Exception if the HTTP request fails
      */
     public function get($endpoint, array $params = [])
     {
         // if endpoint is the params
         if (is_array($endpoint) && empty($params)) {
-            $params = $endpoint;
+            $params   = $endpoint;
             $endpoint = null;
         }
 
@@ -130,18 +124,18 @@ class Flespi
     /**
      * Make a POST request to Flespi API.
      *
-     * @param string|array $endpoint The API endpoint, if an array it will be treated as $data.
-     * @param array  $data     The request payload.
+     * @param string|array $endpoint the API endpoint, if an array it will be treated as $data
+     * @param array        $data     the request payload
      *
-     * @return array|FlespiResource The response data.
+     * @return array|FlespiResource the response data
      *
-     * @throws \Exception If the HTTP request fails.
+     * @throws \Exception if the HTTP request fails
      */
     public function post($endpoint, array $data = [])
     {
         // if endpoint is the data
         if (is_array($endpoint) && empty($data)) {
-            $data = $endpoint;
+            $data     = $endpoint;
             $endpoint = null;
         }
 
@@ -151,18 +145,18 @@ class Flespi
     /**
      * Make a PATCH request to Flespi API.
      *
-     * @param string|array $endpoint The API endpoint, if an array it will be treated as $data.
-     * @param array  $data     The request payload.
+     * @param string|array $endpoint the API endpoint, if an array it will be treated as $data
+     * @param array        $data     the request payload
      *
-     * @return array|FlespiResource The response data.
+     * @return array|FlespiResource the response data
      *
-     * @throws \Exception If the HTTP request fails.
+     * @throws \Exception if the HTTP request fails
      */
     public function patch($endpoint, array $data = [])
     {
         // if endpoint is the data
         if (is_array($endpoint) && empty($data)) {
-            $data = $endpoint;
+            $data     = $endpoint;
             $endpoint = null;
         }
 
@@ -172,18 +166,18 @@ class Flespi
     /**
      * Make a PUT request to Flespi API.
      *
-     * @param string|array $endpoint The API endpoint, if an array it will be treated as $data.
-     * @param array  $data     The request payload.
+     * @param string|array $endpoint the API endpoint, if an array it will be treated as $data
+     * @param array        $data     the request payload
      *
-     * @return array|FlespiResource The response data.
+     * @return array|FlespiResource the response data
      *
-     * @throws \Exception If the HTTP request fails.
+     * @throws \Exception if the HTTP request fails
      */
     public function put($endpoint, array $data = [])
     {
         // if endpoint is the data
         if (is_array($endpoint) && empty($data)) {
-            $data = $endpoint;
+            $data     = $endpoint;
             $endpoint = null;
         }
 
@@ -193,21 +187,21 @@ class Flespi
     /**
      * Make an HTTP request to Flespi API.
      *
-     * @param string $method   The HTTP method.
-     * @param string|null $endpoint The API endpoint.
-     * @param array  $data     The query parameters or request payload.
+     * @param string      $method   the HTTP method
+     * @param string|null $endpoint the API endpoint
+     * @param array       $data     the query parameters or request payload
      *
-     * @return array|FlespiResource The response data.
+     * @return array|FlespiResource the response data
      *
-     * @throws \Exception If the HTTP request fails.
+     * @throws \Exception if the HTTP request fails
      */
-    private function request(string $method, ?string $endpoint = null, array $data = [])
+    private function request(string $method, string $endpoint = null, array $data = [])
     {
         $url = $this->baseUrl;
 
         if (static::$adapter instanceof FlespiAdapter) {
             $url .= '/' . static::$adapter->endpoint($endpoint);
-        } else if (is_string($endpoint)) {
+        } elseif (is_string($endpoint)) {
             $url .= '/' . $endpoint;
         }
 
@@ -229,9 +223,9 @@ class Flespi
 
                 // Handle error is errors present in response
                 if (isset($json['errors']) && !empty($json['errors'])) {
-                    $error = Arr::first($json['errors']);
+                    $error  = Arr::first($json['errors']);
                     $reason = data_get($error, 'reason', 'Flespi API Request Failed!');
-                    $code = data_get($error, 'code', 0);
+                    $code   = data_get($error, 'code', 0);
 
                     throw new \Exception($reason, $code);
                 }
@@ -256,9 +250,9 @@ class Flespi
 
             // Handle error is errors present in response
             if (isset($json['errors']) && !empty($json['errors'])) {
-                $error = Arr::first($json['errors']);
+                $error  = Arr::first($json['errors']);
                 $reason = data_get($error, 'reason', 'Flespi API Request Failed!');
-                $code = data_get($error, 'code', 0);
+                $code   = data_get($error, 'code', 0);
 
                 throw new \Exception($reason, $code);
             }
@@ -275,10 +269,10 @@ class Flespi
      * through any nested arrays for the specified key. If the key is still not found,
      * the method returns null.
      *
-     * @param array $array The array to search.
-     * @param mixed $key The key to look for within the array and any nested arrays.
+     * @param array $array the array to search
+     * @param mixed $key   the key to look for within the array and any nested arrays
      *
-     * @return mixed The value associated with the specified key, or null if the key is not found.
+     * @return mixed the value associated with the specified key, or null if the key is not found
      */
     protected static function getResponseUsingKey(array $array, $key)
     {
@@ -307,10 +301,10 @@ class Flespi
      * This method retrieves the base webhook URL from the application's configuration,
      * appends the given URI, and if provided, appends query parameters.
      *
-     * @param string $uri The URI to append to the base webhook URL.
-     * @param array $params Optional associative array of query parameters to append to the URL.
+     * @param string $uri    the URI to append to the base webhook URL
+     * @param array  $params optional associative array of query parameters to append to the URL
      *
-     * @return string The complete webhook URL.
+     * @return string the complete webhook URL
      */
     public static function webhookUrl(string $uri, array $params = []): string
     {
@@ -318,7 +312,7 @@ class Flespi
 
         // Ensure that there are no trailing or leading slashes that could result in a malformed URL
         $baseUri = rtrim($baseUri, '/');
-        $uri = ltrim($uri, '/');
+        $uri     = ltrim($uri, '/');
 
         $completeUrl = $baseUri . '/' . $uri;
 

@@ -5,11 +5,11 @@ namespace Fleetbase\Flespi\Http\Controllers;
 use Fleetbase\FleetOps\Models\Position;
 use Fleetbase\FleetOps\Models\VehicleDevice;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
-use Fleetbase\Models\Setting;
-use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Flespi\FlespiEventHandler;
+use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\Models\Setting;
 use Grimzy\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -39,7 +39,7 @@ class StreamController extends Controller
         foreach ($events as $event) {
             // get the device id the event is for
             $deviceId = Utils::getFlespiEventProperty($event, 'device.id');
-            $code = Utils::getFlespiEventProperty($event, 'report.code');
+            $code     = Utils::getFlespiEventProperty($event, 'report.code');
 
             // if no device id then we can't update
             if (!$deviceId) {
@@ -53,18 +53,18 @@ class StreamController extends Controller
 
             // get critical parameters from the telematics
             // $deviceTypeId = Utils::getFlespiEventProperty($event, 'device.type.id');
-            $latitude = Utils::getFlespiEventProperty($event, 'position.latitude');
+            $latitude  = Utils::getFlespiEventProperty($event, 'position.latitude');
             $longitude = Utils::getFlespiEventProperty($event, 'position.longitude');
-            $speed =  Utils::getFlespiEventProperty($event, 'position.speed', '0');
-            $online = Utils::getFlespiEventProperty($event, 'engine.ignition.status') === true ? 1 : 0;
-            $heading = Utils::getFlespiEventProperty($event, 'position.direction');
-            $altitude = Utils::getFlespiEventProperty($event, 'position.altitude');
-            $mileage = Utils::getFlespiEventProperty($event, 'vehicle.mileage');
-            $ident = Utils::getFlespiEventProperty($event, 'ident');
-            $protocol = Utils::getFlespiEventProperty($event, 'protocol.id');
-            $state = Utils::getFlespiEventProperty($event, 'vehicle.state');
-            $reason = Utils::getFlespiEventProperty($event, 'report.reason');
-        
+            $speed     =  Utils::getFlespiEventProperty($event, 'position.speed', '0');
+            $online    = Utils::getFlespiEventProperty($event, 'engine.ignition.status') === true ? 1 : 0;
+            $heading   = Utils::getFlespiEventProperty($event, 'position.direction');
+            $altitude  = Utils::getFlespiEventProperty($event, 'position.altitude');
+            $mileage   = Utils::getFlespiEventProperty($event, 'vehicle.mileage');
+            $ident     = Utils::getFlespiEventProperty($event, 'ident');
+            $protocol  = Utils::getFlespiEventProperty($event, 'protocol.id');
+            $state     = Utils::getFlespiEventProperty($event, 'vehicle.state');
+            $reason    = Utils::getFlespiEventProperty($event, 'report.reason');
+
             // Create the location point if latitude and longitude exists
             $location = new Point(0, 0);
 
@@ -91,16 +91,16 @@ class StreamController extends Controller
                 // Create the vehicle device event
                 VehicleDeviceEvent::create([
                     'vehicle_device_uuid' => $vehicleDevice->uuid,
-                    'payload' => $event,
-                    'meta' => [],
-                    'location' => $location,
-                    'ident' => $ident,
-                    'protocol' => $protocol,
-                    'provider' => 'flespi',
-                    'mileage' => $mileage,
-                    'state' => $state,
-                    'code' => $code,
-                    'reason' => $reason
+                    'payload'             => $event,
+                    'meta'                => [],
+                    'location'            => $location,
+                    'ident'               => $ident,
+                    'protocol'            => $protocol,
+                    'provider'            => 'flespi',
+                    'mileage'             => $mileage,
+                    'state'               => $state,
+                    'code'                => $code,
+                    'reason'              => $reason,
                 ]);
 
                 // Update the vehicle device with relevant
@@ -109,10 +109,10 @@ class StreamController extends Controller
                 // Next update vehicle with device data
                 if ($vehicleDevice->vehicle) {
                     $vehicleDevice->vehicle->update([
-                        'online' => $online,
-                        'heading' => $heading,
+                        'online'   => $online,
+                        'heading'  => $heading,
                         'altitude' => $altitude,
-                        'location' => $location
+                        'location' => $location,
                     ]);
 
                     // If we have a valid locattion (latitude, longitude) we need to create a position record
@@ -121,10 +121,10 @@ class StreamController extends Controller
                             'company_uuid' => $vehicleDevice->vehicle->company_uuid,
                             'subject_uuid' => $vehicleDevice->vehicle_uuid,
                             'subject_type' => Utils::getModelClassName($vehicleDevice->vehicle),
-                            'speed' => $speed,
-                            'heading' => $heading,
-                            'coordinates' => $location,
-                            'altitude' => $altitude,
+                            'speed'        => $speed,
+                            'heading'      => $heading,
+                            'coordinates'  => $location,
+                            'altitude'     => $altitude,
                         ]);
                     }
                 }
