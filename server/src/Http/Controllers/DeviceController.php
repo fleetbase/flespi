@@ -109,7 +109,7 @@ class DeviceController extends Controller
 
     public function sendCommand(string $id, Request $request)
     {
-        $commandName = $request->input('command_name');
+        $commandName       = $request->input('command_name');
         $commandProperties = $request->input('command_properties');
 
         try {

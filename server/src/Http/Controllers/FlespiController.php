@@ -2,17 +2,10 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
-use Fleetbase\FleetOps\Models\Position;
-use Fleetbase\FleetOps\Models\Vehicle;
-use Fleetbase\FleetOps\Models\VehicleDevice;
-use Fleetbase\FleetOps\Support\Utils;
-use Fleetbase\Flespi\Adapters\Device;
 use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Http\Controllers\Controller;
-use Fleetbase\Flespi\Support\FlespiIntegration;
 use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
-use Grimzy\LaravelMysqlSpatial\Types\Point;
 
 class FlespiController extends Controller
 {
@@ -41,34 +34,43 @@ class FlespiController extends Controller
         // get events settings
         $eventSettings = Setting::lookup('flespi.event_settings', []);
 
+        // get filtered events settings
+        $filteredEvents = Setting::lookup('flespi.filtered_events', []);
+
         return response()->json([
-            'streamUrl' => $streamUrl,
-            'stream' => $stream,
-            'eventSettings' => $eventSettings
+            'streamUrl'      => $streamUrl,
+            'stream'         => $stream,
+            'eventSettings'  => $eventSettings,
+            'filteredEvents' => $filteredEvents,
         ]);
     }
 
     public function saveSettings(Request $request)
     {
-        $streamUrl = $request->input('streamUrl');
-        $eventSettings = $request->array('eventSettings');
-        $primaryStream = Stream::getPrimaryStream();
+        $streamUrl      = $request->input('streamUrl');
+        $eventSettings  = $request->array('eventSettings');
+        $filteredEvents = $request->array('filteredEvents');
+        $primaryStream  = Stream::getPrimaryStream();
 
         if ($primaryStream) {
             $primaryStream->update([
                 'configuration' => [
-                    'uri' => $streamUrl
-                ]
+                    'uri' => $streamUrl,
+                ],
             ]);
         }
 
         // save event settings
         Setting::configure('flespi.event_settings', $eventSettings);
 
+        // save filtered events settings
+        Setting::configure('flespi.filtered_events', $filteredEvents);
+
         return response()->json([
-            'streamUrl' => $streamUrl,
-            'stream' => $primaryStream,
-            'eventSettings' => $eventSettings
+            'streamUrl'      => $streamUrl,
+            'stream'         => $primaryStream,
+            'eventSettings'  => $eventSettings,
+            'filteredEvents' => $filteredEvents,
         ]);
     }
 }

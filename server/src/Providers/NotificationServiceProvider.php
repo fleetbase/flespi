@@ -2,9 +2,9 @@
 
 namespace Fleetbase\Flespi\Providers;
 
-use Fleetbase\Providers\CoreServiceProvider;
 use Fleetbase\FleetOps\Providers\FleetOpsServiceProvider;
 use Fleetbase\Flespi\FlespiEventHandler;
+use Fleetbase\Providers\CoreServiceProvider;
 
 if (!class_exists(CoreServiceProvider::class)) {
     throw new \Exception('Flespi cannot be loaded without `fleetbase/core-api` installed!');

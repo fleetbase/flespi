@@ -8,33 +8,30 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 /**
- * Class Stream
+ * Class Stream.
  *
  * Represents a Stream resource in the Flespi API.
- *
- * @package Fleetbase\Flespi\Adapters
  */
 class Stream extends FlespiAdapter
 {
     /**
      * The primary stream name to use for assigning devices.
-     * 
+     *
      * @var string
      */
     public const PRIMARY_STREAM = 'Fleetbase';
 
     /**
      * The endpoint URL segment for the Stream resource.
-     *
-     * @var string
      */
     public string $endpoint = 'gw/streams';
 
     /**
      * Retrieves all Stream resources.
      *
-     * @param array $params Optional parameters to filter the results.
-     * @return \Illuminate\Support\Collection|null An array of Stream resources.
+     * @param array $params optional parameters to filter the results
+     *
+     * @return \Illuminate\Support\Collection|null an array of Stream resources
      */
     public static function all(array $params = []): ?\Illuminate\Support\Collection
     {
@@ -44,8 +41,9 @@ class Stream extends FlespiAdapter
     /**
      * Creates a new Stream resource.
      *
-     * @param array $data The data for the new Stream resource.
-     * @return \Fleetbase\Flespi\Resources\Stream|null The created Stream resource.
+     * @param array $data the data for the new Stream resource
+     *
+     * @return \Fleetbase\Flespi\Resources\Stream|null the created Stream resource
      */
     public static function create(array $data = []): ?\Fleetbase\Flespi\Resources\Stream
     {
@@ -55,9 +53,10 @@ class Stream extends FlespiAdapter
     /**
      * Updates an existing Stream resource.
      *
-     * @param string $id The ID of the Stream resource to update.
-     * @param array $data The data to update the Stream resource with.
-     * @return \Fleetbase\Flespi\Resources\Stream|null The updated Stream resource.
+     * @param string $id   the ID of the Stream resource to update
+     * @param array  $data the data to update the Stream resource with
+     *
+     * @return \Fleetbase\Flespi\Resources\Stream|null the updated Stream resource
      */
     public static function update(string $id, array $data = []): ?\Fleetbase\Flespi\Resources\Stream
     {
@@ -67,8 +66,7 @@ class Stream extends FlespiAdapter
     /**
      * Deletes an existing Stream resource.
      *
-     * @param string $id The ID of the Stream resource to delete.
-     * @return \Fleetbase\Flespi\Resources\Stream|null
+     * @param string $id the ID of the Stream resource to delete
      */
     public static function delete(string $id): ?\Fleetbase\Flespi\Resources\Stream
     {
@@ -77,8 +75,6 @@ class Stream extends FlespiAdapter
 
     /**
      * Returns a Stream instance for the primary configured stream.
-     *
-     * @return \Fleetbase\Flespi\Resources\Stream|null
      */
     public static function getPrimaryStream(): ?\Fleetbase\Flespi\Resources\Stream
     {
@@ -105,8 +101,6 @@ class Stream extends FlespiAdapter
 
     /**
      * Returns a Stream instance for the current server configuration if possible.
-     *
-     * @return \Fleetbase\Flespi\Resources\Stream|null
      */
     public static function getCurrentSeverStream(): ?\Fleetbase\Flespi\Resources\Stream
     {
@@ -121,9 +115,10 @@ class Stream extends FlespiAdapter
     /**
      * Retrieves protocols for a specific Stream.
      *
-     * @param string $protocol The protocol to retrieve.
-     * @param array $params Optional parameters to filter the results.
-     * @return ?array An array of protocols or null.
+     * @param string $protocol the protocol to retrieve
+     * @param array  $params   optional parameters to filter the results
+     *
+     * @return ?array an array of protocols or null
      */
     public static function protocols(string $protocol, array $params = []): ?array
     {
@@ -133,9 +128,10 @@ class Stream extends FlespiAdapter
     /**
      * Creates a new message in a specific Stream.
      *
-     * @param string $id The ID of the Stream.
-     * @param array $data The data for the new message.
-     * @return ?\Fleetbase\Flespi\Resources\Message|null The created message or null.
+     * @param string $id   the ID of the Stream
+     * @param array  $data the data for the new message
+     *
+     * @return ?\Fleetbase\Flespi\Resources\Message|null the created message or null
      */
     public static function createMessage(string $id, array $data = []): ?\Fleetbase\Flespi\Resources\Message
     {
@@ -145,8 +141,9 @@ class Stream extends FlespiAdapter
     /**
      * Deletes a message from a specific Stream.
      *
-     * @param string $id The ID of the message to delete.
-     * @return ?\Fleetbase\Flespi\Resources\Message|null The deleted message or null.
+     * @param string $id the ID of the message to delete
+     *
+     * @return ?\Fleetbase\Flespi\Resources\Message|null the deleted message or null
      */
     public static function deleteMessage(string $id): ?\Fleetbase\Flespi\Resources\Message
     {
@@ -156,9 +153,10 @@ class Stream extends FlespiAdapter
     /**
      * Retrieves packets from a specific Stream.
      *
-     * @param string $id The ID of the Stream.
-     * @param array $params Optional parameters to filter the results.
-     * @return ?array An array of packets or null.
+     * @param string $id     the ID of the Stream
+     * @param array  $params optional parameters to filter the results
+     *
+     * @return ?array an array of packets or null
      */
     public static function packets(string $id, array $params = []): ?array
     {
@@ -168,9 +166,10 @@ class Stream extends FlespiAdapter
     /**
      * Retrieves logs from a specific Stream.
      *
-     * @param string $id The ID of the Stream.
-     * @param array $params Optional parameters to filter the results.
-     * @return ?array An array of logs or null.
+     * @param string $id     the ID of the Stream
+     * @param array  $params optional parameters to filter the results
+     *
+     * @return ?array an array of logs or null
      */
     public static function logs(string $id, array $params = []): ?array
     {
@@ -180,10 +179,10 @@ class Stream extends FlespiAdapter
     /**
      * Creates a device for a specified Stream.
      *
-     * @param string $id The identifier of the Stream.
-     * @param string $deviceId The identifier of the device.
+     * @param string $id       the identifier of the Stream
+     * @param string $deviceId the identifier of the device
      *
-     * @return ?array The created device or null if unsuccessful.
+     * @return ?array the created device or null if unsuccessful
      */
     public static function createDevice(string $id, string $deviceId): ?array
     {
@@ -199,11 +198,11 @@ class Stream extends FlespiAdapter
     /**
      * Retrieves the devices for a specified Stream and device identifier.
      *
-     * @param string $id The identifier of the Stream.
-     * @param string $device The identifier of the device.
-     * @param array $params Optional parameters to filter the results.
+     * @param string $id     the identifier of the Stream
+     * @param string $device the identifier of the device
+     * @param array  $params optional parameters to filter the results
      *
-     * @return ?array The retrieved devices or null if not found.
+     * @return ?array the retrieved devices or null if not found
      */
     public static function devices(string $id, string $device, array $params = []): ?array
     {
@@ -213,10 +212,9 @@ class Stream extends FlespiAdapter
     /**
      * Deletes a device from a specified Stream.
      *
-     * @param string $id The identifier of the Stream.
-     * @param string $device The identifier of the device.
+     * @param string $id the identifier of the Stream
      *
-     * @return ?array Information about the deletion or null if unsuccessful.
+     * @return ?array information about the deletion or null if unsuccessful
      */
     public static function deleteDevice(string $id, string $deviceId): ?array
     {
@@ -237,9 +235,9 @@ class Stream extends FlespiAdapter
      * If not, it assigns the device to the primary stream. If a primary stream does not
      * exist, it creates a new primary stream and then assigns the device to it.
      *
-     * @param string $deviceId The ID of the device to assign to a stream.
+     * @param string $deviceId the ID of the device to assign to a stream
      *
-     * @return mixed The result of the device assignment operation.
+     * @return mixed the result of the device assignment operation
      */
     public static function assignDevice(string $deviceId)
     {
@@ -257,9 +255,9 @@ class Stream extends FlespiAdapter
 
             // Return assignment immitation
             return [
-                'stream_id' => (int) $stream->id,
+                'stream_id'    => (int) $stream->id,
                 'auto_created' => false,
-                'device_id' => (int) $deviceId
+                'device_id'    => (int) $deviceId,
             ];
         }
 
@@ -267,10 +265,10 @@ class Stream extends FlespiAdapter
         try {
             $stream = static::create([
                 'configuration' => [
-                    'uri' => Flespi::webhookUrl('flespi/int/v1/devices/update-data')
+                    'uri' => Flespi::webhookUrl('flespi/int/v1/devices/update-data'),
                 ],
                 'protocol_id' => 7,
-                'name' => config('flespi.primary_stream', Stream::PRIMARY_STREAM)
+                'name'        => config('flespi.primary_stream', Stream::PRIMARY_STREAM),
             ]);
         } catch (\Exception $e) {
             // If there is an exception when creating the primary stream
@@ -280,7 +278,7 @@ class Stream extends FlespiAdapter
             // We should find the existing stream and use it
             if (Str::contains($error, 'limit on maximum quantity')) {
                 $allStreams = static::all();
-                $stream = $allStreams->first();
+                $stream     = $allStreams->first();
             }
         }
 

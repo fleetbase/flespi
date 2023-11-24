@@ -2,8 +2,8 @@
 
 namespace Fleetbase\Flespi\Providers;
 
-use Fleetbase\Providers\CoreServiceProvider;
 use Fleetbase\FleetOps\Providers\FleetOpsServiceProvider;
+use Fleetbase\Providers\CoreServiceProvider;
 
 if (!class_exists(CoreServiceProvider::class)) {
     throw new \Exception('Flespi cannot be loaded without `fleetbase/core-api` installed!');
@@ -18,7 +18,6 @@ if (!class_exists(FleetOpsServiceProvider::class)) {
  */
 class FlespiIntegrationServiceProvider extends CoreServiceProvider
 {
-
     /**
      * The observers registered with the service provider.
      *

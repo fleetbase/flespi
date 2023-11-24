@@ -64,6 +64,8 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                             ['prefix' => 'events', 'middleware' => ['fleetbase.protected']],
                             function ($router) {
                                 $router->get('/', 'EventController@all');
+                                $router->get('codes', 'EventController@getFilterableEventCodes');
+                                $router->get('vehicle', 'EventController@getFilterableEventsVehicle');
                                 $router->post('resolve', 'EventController@resolveEvents');
                             }
                         );

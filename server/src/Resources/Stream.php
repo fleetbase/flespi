@@ -10,7 +10,7 @@ use Fleetbase\Flespi\FlespiResource;
 class Stream extends FlespiResource
 {
     public string $name = '';
-    
+
     public function update(array $data)
     {
         return $this->adapter->update($this->id, $data);

@@ -5,26 +5,23 @@ namespace Fleetbase\Flespi\Adapters;
 use Fleetbase\Flespi\FlespiAdapter;
 
 /**
- * Class Device
+ * Class Device.
  *
  * Represents a Device resource in the Flespi API.
- *
- * @package Fleetbase\Flespi\Adapters
  */
 class Device extends FlespiAdapter
 {
     /**
      * The endpoint URL segment for the Device resource.
-     *
-     * @var string
      */
     public string $endpoint = 'gw/devices';
 
     /**
      * Fetch all devices with optional parameters.
      *
-     * @param array $params Optional parameters to filter the devices.
-     * @return \Illuminate\Support\Collection The result from the Flespi API.
+     * @param array $params optional parameters to filter the devices
+     *
+     * @return \Illuminate\Support\Collection the result from the Flespi API
      */
     public static function all(array $params = []): ?\Illuminate\Support\Collection
     {
@@ -34,8 +31,9 @@ class Device extends FlespiAdapter
     /**
      * Create a new device using the provided data.
      *
-     * @param array $data The data to use for creating the device.
-     * @return \Fleetbase\Flespi\Resources\Device The response data from the Flespi API.
+     * @param array $data the data to use for creating the device
+     *
+     * @return \Fleetbase\Flespi\Resources\Device the response data from the Flespi API
      */
     public static function create(array $data = []): ?\Fleetbase\Flespi\Resources\Device
     {
@@ -45,9 +43,10 @@ class Device extends FlespiAdapter
     /**
      * Update a device using the provided ID and data.
      *
-     * @param string $id The ID of the device to update.
-     * @param array $data The data to use for updating the device.
-     * @return \Fleetbase\Flespi\Resources\Device The response data from the Flespi API.
+     * @param string $id   the ID of the device to update
+     * @param array  $data the data to use for updating the device
+     *
+     * @return \Fleetbase\Flespi\Resources\Device the response data from the Flespi API
      */
     public static function update(string $id, array $data = []): ?\Fleetbase\Flespi\Resources\Device
     {
@@ -57,8 +56,9 @@ class Device extends FlespiAdapter
     /**
      * Delete a device using the provided ID.
      *
-     * @param string $id The ID of the device to delete.
-     * @return \Fleetbase\Flespi\Resources\Device The result from the Flespi API.
+     * @param string $id the ID of the device to delete
+     *
+     * @return \Fleetbase\Flespi\Resources\Device the result from the Flespi API
      */
     public static function delete(string $id): ?\Fleetbase\Flespi\Resources\Device
     {
@@ -68,8 +68,9 @@ class Device extends FlespiAdapter
     /**
      * Fetch a device by its ID.
      *
-     * @param string $id The ID of the device to fetch.
-     * @return \Fleetbase\Flespi\Resources\Device The response data from the Flespi API.
+     * @param string $id the ID of the device to fetch
+     *
+     * @return \Fleetbase\Flespi\Resources\Device the response data from the Flespi API
      */
     public static function getById(string $id): ?\Fleetbase\Flespi\Resources\Device
     {
@@ -79,8 +80,9 @@ class Device extends FlespiAdapter
     /**
      * Fetch messages for a device by its ID.
      *
-     * @param string $id The ID of the device to fetch messages for.
-     * @return \Illuminate\Support\Collection|null The response data from the Flespi API.
+     * @param string $id the ID of the device to fetch messages for
+     *
+     * @return \Illuminate\Support\Collection|null the response data from the Flespi API
      */
     public static function messages(string $id): ?\Illuminate\Support\Collection
     {
@@ -90,8 +92,9 @@ class Device extends FlespiAdapter
     /**
      * Fetch all streams for a device by its ID.
      *
-     * @param string $id The ID of the device to fetch messages for.
-     * @return \Illuminate\Support\Collection|null The response data from the Flespi API.
+     * @param string $id the ID of the device to fetch messages for
+     *
+     * @return \Illuminate\Support\Collection|null the response data from the Flespi API
      */
     public static function streams(string $id, array $params = []): ?\Illuminate\Support\Collection
     {
@@ -106,10 +109,10 @@ class Device extends FlespiAdapter
      * collection to determine if a stream with the specified stream ID exists within
      * that collection.
      *
-     * @param string $deviceId The ID of the device.
-     * @param string $streamId The ID of the stream to look for.
+     * @param string $deviceId the ID of the device
+     * @param string $streamId the ID of the stream to look for
      *
-     * @return bool True if a stream with the specified ID exists for the given device, false otherwise.
+     * @return bool true if a stream with the specified ID exists for the given device, false otherwise
      */
     public static function hasStream(string $deviceId, string $streamId): bool
     {
@@ -123,9 +126,9 @@ class Device extends FlespiAdapter
      *
      * This method fetches the commands from the Flespi API endpoint for the given device type.
      *
-     * @param string $deviceType The type of the device for which to retrieve commands.
+     * @param string $deviceType the type of the device for which to retrieve commands
      *
-     * @return mixed The commands available for the specified device type.
+     * @return mixed the commands available for the specified device type
      */
     public static function commands(string $deviceType): ?\Illuminate\Support\Collection
     {
