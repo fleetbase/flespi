@@ -81,8 +81,7 @@ export default class FlespiDeviceManagementComponent extends Component {
             body: 'Are you sure you want to delete this device? All of your data associated with this device will become inaccessible. This action cannot be undone.',
             confirm: (modal) => {
                 modal.startLoading();
-                console.log('[deleting device]', device);
-
+                
                 return device
                     .destroyRecord()
                     .then(() => {
