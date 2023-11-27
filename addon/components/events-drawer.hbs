@@ -53,6 +53,33 @@
                     </div>
                 </div>
             </DropdownButton>
+
+        </div>
+        <div class="ml-2 mr-2">
+            <DropdownButton @icon="arrow-down-short-wide" @size="xs" as |dd|>
+                <div class="next-dd-menu is-open">
+                    <div class="px-1">
+                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 50)}}>
+                            <span>50</span>
+                        </a>
+                    </div>
+                    <div class="px-1">
+                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 100)}}>
+                            <span>100</span>
+                        </a>
+                    </div>
+                    <div class="px-1">
+                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 150)}}>
+                            <span>150</span>
+                        </a>
+                    </div>
+                    <div class="px-1">
+                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 200)}}>
+                            <span>200</span>
+                        </a>
+                    </div>
+                </div>
+            </DropdownButton>
         </div>
     </div>
     <div class="flex flex-row items-center">
