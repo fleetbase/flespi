@@ -8,6 +8,7 @@ export default class FlespiSettingsComponent extends Component {
     @service notifications;
     @tracked streamUrl;
     @tracked eventSettings = [];
+    @tracked eventDevices = [];
     @tracked filteredEvents = [];
     @tracked eventSeverityOptions = [1, 2, 3, 4];
     @tracked isLoading = false;
@@ -20,10 +21,11 @@ export default class FlespiSettingsComponent extends Component {
     loadFlespiOptions() {
         this.fetch
             .get('settings', {}, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl, eventSettings, filteredEvents }) => {
+            .then(({ streamUrl, eventSettings, eventDevices, filteredEvents }) => {
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
                 this.filteredEvents = filteredEvents;
+                this.eventDevices = eventDevices;
             })
             .catch((error) => {
                 this.notifications.serverError(error);
@@ -34,11 +36,16 @@ export default class FlespiSettingsComponent extends Component {
         this.isLoading = true;
 
         this.fetch
-            .post('settings', { streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents }, { namespace: 'flespi/int/v1' })
+            .post(
+                'settings',
+                { streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents, eventDevices: this.eventDevices },
+                { namespace: 'flespi/int/v1' }
+            )
             .then(({ streamUrl, eventSettings }) => {
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
                 this.filteredEvents = filteredEvents;
+                this.eventDevices = eventDevices;
                 this.notifications.success('Flespi configuration saved successfully.');
             })
             .catch((error) => {
@@ -60,6 +67,15 @@ export default class FlespiSettingsComponent extends Component {
 
     @action addEvent(eventCode) {
         this.filteredEvents.pushObject(eventCode);
+    }
+
+    @action createDevice() {
+        const eventDevices = { name: null, payload: null, wait_ack: false };
+        this.eventDevices.pushObject(eventDevices);
+    }
+
+    @action removeDevice(index) {
+        this.eventDevices.removeAt(index);
     }
 
     /**
