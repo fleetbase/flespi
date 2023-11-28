@@ -37,20 +37,25 @@ class FlespiController extends Controller
         // get filtered events settings
         $filteredEvents = Setting::lookup('flespi.filtered_events', []);
 
+        // get event devices
+        $deviceCommands = Setting::lookup('flespi.device_commands', []);
+
         return response()->json([
             'streamUrl'      => $streamUrl,
             'stream'         => $stream,
             'eventSettings'  => $eventSettings,
             'filteredEvents' => $filteredEvents,
+            'deviceCommands' => $deviceCommands,
         ]);
     }
 
     public function saveSettings(Request $request)
     {
-        $streamUrl      = $request->input('streamUrl');
-        $eventSettings  = $request->array('eventSettings');
-        $filteredEvents = $request->array('filteredEvents');
-        $primaryStream  = Stream::getPrimaryStream();
+        $streamUrl       = $request->input('streamUrl');
+        $eventSettings   = $request->array('eventSettings');
+        $deviceCommands  = $request->array('deviceCommands');
+        $filteredEvents  = $request->array('filteredEvents');
+        $primaryStream   = Stream::getPrimaryStream();
 
         if ($primaryStream) {
             $primaryStream->update([
@@ -66,11 +71,15 @@ class FlespiController extends Controller
         // save filtered events settings
         Setting::configure('flespi.filtered_events', $filteredEvents);
 
+        // save events devices
+        Setting::configure('flespi.device_commands', $deviceCommands);
+
         return response()->json([
             'streamUrl'      => $streamUrl,
             'stream'         => $primaryStream,
             'eventSettings'  => $eventSettings,
             'filteredEvents' => $filteredEvents,
+            'deviceCommands' => $deviceCommands,
         ]);
     }
 }

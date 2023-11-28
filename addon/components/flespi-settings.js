@@ -1,13 +1,14 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
+import { action, setProperties } from '@ember/object';
 
 export default class FlespiSettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @tracked streamUrl;
     @tracked eventSettings = [];
+    @tracked deviceCommands = [];
     @tracked filteredEvents = [];
     @tracked eventSeverityOptions = [1, 2, 3, 4];
     @tracked isLoading = false;
@@ -20,10 +21,11 @@ export default class FlespiSettingsComponent extends Component {
     loadFlespiOptions() {
         this.fetch
             .get('settings', {}, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl, eventSettings, filteredEvents }) => {
+            .then(({ streamUrl, eventSettings, deviceCommands, filteredEvents }) => {
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
                 this.filteredEvents = filteredEvents;
+                this.deviceCommands = deviceCommands;
             })
             .catch((error) => {
                 this.notifications.serverError(error);
@@ -34,11 +36,16 @@ export default class FlespiSettingsComponent extends Component {
         this.isLoading = true;
 
         this.fetch
-            .post('settings', { streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents }, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl, eventSettings }) => {
+            .post(
+                'settings',
+                { streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents, deviceCommands: this.deviceCommands },
+                { namespace: 'flespi/int/v1' }
+            )
+            .then(({ streamUrl, eventSettings, filteredEvents, deviceCommands }) => {
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
                 this.filteredEvents = filteredEvents;
+                this.deviceCommands = deviceCommands;
                 this.notifications.success('Flespi configuration saved successfully.');
             })
             .catch((error) => {
@@ -62,13 +69,20 @@ export default class FlespiSettingsComponent extends Component {
         this.filteredEvents.pushObject(eventCode);
     }
 
-    /**
-     * Remove a tag from the issue tags.
-     *
-     * @param {Number} index
-     * @memberof IssueFormPanelComponent
-     */
     @action removeEvent(index) {
         this.filteredEvents.removeAt(index);
+    }
+
+    @action createDeviceCommand() {
+        const command = { name: null, payload: null, wait_ack: false, device_id: null };
+        this.deviceCommands.pushObject(command);
+    }
+
+    @action removeDeviceCommand(index) {
+        this.deviceCommands.removeAt(index);
+    }
+
+    @action setCommandDevice(command, device) {
+        setProperties(command, { device, device_id: device.id });
     }
 }

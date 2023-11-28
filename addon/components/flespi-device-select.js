@@ -29,7 +29,7 @@ export default class FespiDeviceSelectComponent extends Component {
         if (this.args.value) {
             this.selected = this.findDevice(this.args.value);
         }
-        
+
         this.isLoading = false;
     }
 
@@ -61,6 +61,12 @@ export default class FespiDeviceSelectComponent extends Component {
     }
 
     @action findDevice(deviceId) {
-        return this.devices.find(({ id }) => id === deviceId);
+        return this.devices.find(({ id }) => {
+            if (typeof deviceId === 'string' || typeof deviceId === 'number') {
+                return id === deviceId;
+            }
+            
+            return deviceId.id === id;
+        });
     }
 }
