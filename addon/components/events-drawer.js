@@ -79,6 +79,8 @@ export default class EventsDrawerComponent extends Component {
      */
     @tracked page = 1;
 
+    @tracked limit = 50;
+
     /**
      * The meta for pagination from response.
      * @tracked
@@ -190,7 +192,17 @@ export default class EventsDrawerComponent extends Component {
      */
     @action onPageChange(page) {
         this.page = page;
-        this.fetchAllEvents({ page });
+        this.fetchAllEvents({ page, ...this.getFilterParams() });
+    }
+
+    /**
+     * Handle change event.
+     *
+     * @param {Number} limit
+     */
+    @action onLimitChange(limit) {
+        this.limit = limit;
+        this.fetchAllEvents({ limit, page: 1, ...this.getFilterParams() });
     }
 
     @action onFilterChange(param, value) {
@@ -214,6 +226,19 @@ export default class EventsDrawerComponent extends Component {
         // Refetch
         this.filterParams = filterParams;
         this.fetchAllEvents(filterParams);
+    }
+
+    getFilterParams() {
+        const filterParams = this.filterParams;
+
+        // Filter empty/null values from params
+        Object.keys(filterParams).forEach((key) => {
+            if (isBlank(filterParams[key])) {
+                delete filterParams[key];
+            }
+        });
+
+        return filterParams;
     }
 
     @action setVehicleFilter(vehicle) {

@@ -1,7 +1,7 @@
 import Service from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action } from '@ember/object';
+import { action, setProperties } from '@ember/object';
 import { isArray } from '@ember/array';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
@@ -86,12 +86,38 @@ export default class FlespiService extends Service {
             modalClass: 'modal-md',
             selectedDevice: null,
             assignedCommands: [],
+            deviceCommands: [],
             vehicle,
-            onDeviceSelection: (device) => {
+            onDeviceSelection: async (device) => {
+                // start loading
+                this.modalsManager.startLoading();
+                // load commands from settings
+                const assignCommands = getWithDefault(device, 'meta.assignedCommands', []);
+                const deviceCommands = await this.loadDeviceCommands(device, assignCommands);
+                // stop loading
+                this.modalsManager.stopLoading();
+                // set the selected device commands
+                this.modalsManager.setOption('deviceCommands', deviceCommands);
                 // set the selected device
                 this.modalsManager.setOption('selectedDevice', device);
                 // Set the selected device
-                this.modalsManager.setOption('assignedCommands', getWithDefault(device, 'meta.assignedCommands', []));
+                this.modalsManager.setOption('assignedCommands', assignedCommands);
+            },
+            assignCommand: (command, selected) => {
+                const assignedCommands = this.modalsManager.getOption('assignedCommands');
+                const assignedCommand = assignedCommands.find((matchingCommand) => matchingCommand.name === command.name);
+
+                if (assignedCommand) {
+                    setProperties(assignedCommand, { selected });
+                }
+
+                setProperties(command, { selected });
+
+                if (selected) {
+                    assignedCommands.pushObject(command);
+                } else {
+                    assignedCommands.removeObject(assignedCommand);
+                }
             },
             createCommand: () => {
                 const assignedCommands = this.modalsManager.getOption('assignedCommands');
@@ -172,22 +198,32 @@ export default class FlespiService extends Service {
         }
     }
 
-    @action assignCommands(device) {
+    @action async assignCommands(device) {
         const assignedCommands = getWithDefault(device, 'meta.assignedCommands', []);
+        const deviceCommands = await this.loadDeviceCommands(device, assignedCommands);
 
         this.modalsManager.show('modals/assign-commands', {
             title: 'Assign Commands',
             acceptButtonText: 'Save Changes',
             acceptButtonIcon: 'save',
             modalClass: 'modal-md',
+            deviceCommands,
             assignedCommands,
             device,
-            createCommand: () => {
-                const command = { name: null, payload: null, wait_ack: false };
-                assignedCommands.pushObject(command);
-            },
-            removeCommand: (index) => {
-                assignedCommands.removeAt(index);
+            assignCommand: (command, selected) => {
+                const assignedCommand = assignedCommands.find((matchingCommand) => matchingCommand.name === command.name);
+
+                if (assignedCommand) {
+                    setProperties(assignedCommand, { selected });
+                }
+
+                setProperties(command, { selected });
+
+                if (selected) {
+                    assignedCommands.pushObject(command);
+                } else {
+                    assignedCommands.removeObject(assignedCommand);
+                }
             },
             confirm: (modal, done) => {
                 modal.startLoading();
@@ -205,6 +241,22 @@ export default class FlespiService extends Service {
                         this.notifications.serverError(error);
                     });
             },
+        });
+    }
+
+    loadDeviceCommands(device, assignedCommands = []) {
+        return this.fetch.get('settings', {}, { namespace: 'flespi/int/v1' }).then(({ deviceCommands }) => {
+            return isArray(deviceCommands)
+                ? deviceCommands
+                      .filter((command) => command.device_id === device.device_id)
+                      .map((command) => {
+                          if (assignedCommands.find((assignedCommand) => assignedCommand.name === command.name)) {
+                              command.selected = true;
+                          }
+
+                          return command;
+                      })
+                : [];
         });
     }
 
