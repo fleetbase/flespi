@@ -1,17 +1,13 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
-        <Button @text="Create a new command" @icon="magic" @onClick={{@options.createCommand}} />
-        <div class="space-y-2 h-48 overflow-y-scroll {{if @options.assignedCommands "mt-4"}}">
-            {{#each @options.assignedCommands as |command index|}}
-                <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
-                    <div class="flex justify-end flex-1 mb-2">
-                        <Button @type="danger" @text="Remove command" @icon="trash" @onClick={{fn @options.removeCommand index}} />
-                    </div>
-                    <InputGroup @name="Command Name" @value={{command.name}} />
-                    <InputGroup @name="Command Payload" @value={{command.payload}} />
-                    <InputGroup @wrapperClass="mb-0">
-                        <Checkbox @value={{command.wait_ack}} @label="Wait ACK" @onToggle={{fn (mut command.wait_ack)}} />
-                    </InputGroup>
+        <div class="space-y-2">
+            {{#each @options.deviceCommands as |command index|}}
+                <InputGroup>
+                    <Checkbox @value={{command.selected}} @onToggle={{fn @options.assignCommand command}} @label={{command.name}} />
+                </InputGroup>
+            {{else}}
+                <div class="flex items-center justify-center h-12">
+                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No commands for this device</h3>
                 </div>
             {{/each}}
         </div>

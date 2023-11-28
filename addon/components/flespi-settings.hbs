@@ -1,4 +1,4 @@
-<div class="space-y-4">
+<div class="space-y-4" {{increase-height-by 800}}>
     <ContentPanel @title="Flespi Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
         <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
             {{! template-lint-disable require-input-label }}
@@ -7,7 +7,7 @@
     </ContentPanel>
 
     <ContentPanel @title="Flespi Events Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
-        <Button @text="Configure an event" @icon="magic" @onClick={{this.createEventConfig}} />
+        <Button @text="Configure an event" @icon="plus" @onClick={{this.createEventConfig}} />
         <div class="space-y-2 {{if this.eventSettings 'mt-4'}}">
             {{#each this.eventSettings as |event index|}}
                 <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
@@ -32,43 +32,36 @@
 
     <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
         <InputGroup @name="Event Config">
-            <TagInput
-                class="form-input"
-                @placeholder="Add the events you only want to receive"
-                @value={{this.filteredEvents}}
-                @allowSpacesInTags={{false}}
-                @tags={{this.filteredEvents}}
-                @addTag={{this.addEvent}}
-                @removeTagAtIndex={{this.removeEvent}}
-                as |event|
-            >
+            <TagInput class="form-input" @placeholder="Add the events you only want to receive" @value={{this.filteredEvents}} @allowSpacesInTags={{false}} @tags={{this.filteredEvents}} @addTag={{this.addEvent}} @removeTagAtIndex={{this.removeEvent}} as |event|>
                 {{event}}
             </TagInput>
         </InputGroup>
     </ContentPanel>
-    <ContentPanel @title="Flespi Add Device Command" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
-        <Button @text="Create a new command" @icon="magic" @onClick={{this.createDevice}} />
-        <div class="space-y-2 {{if this.eventDevices 'mt-4'}}">
-            {{#each this.eventDevices as |event index|}}
+    <ContentPanel @title="Flespi Device Commands" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <Button @text="Create a new command" @icon="plus" @onClick={{this.createDeviceCommand}} />
+        <div class="space-y-2 {{if this.deviceCommands 'mt-4'}}">
+            {{#each this.deviceCommands as |command index|}}
                 <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
                     <div class="flex justify-end flex-1 mb-2">
-                        <Button @type="danger" @text="Remove event device" @icon="trash" @onClick={{fn this.removeDevice index}} />
+                        <Button @type="danger" @text="Remove command" @icon="trash" @onClick={{fn this.removeDeviceCommand index}} />
                     </div>
-                    <InputGroup @name="Command Name" @value={{event.name}} />
-                    <InputGroup @name="Command Payload" @value={{event.payload}} />
-                    <InputGroup @wrapperClass="mb-0">
-                        <Checkbox @value={{event.wait_ack}} @label="Wait ACK" @onToggle={{fn (mut event.wait_ack)}} />
+                    <InputGroup @name="Select Device">
+                        <FlespiDeviceSelect @onDeviceSelected={{fn this.setCommandDevice command}} class="w-full form-input form-select form-datalist" @value={{command.device}} />
+                    </InputGroup>
+                    <InputGroup @name="Command Name" @value={{command.name}} @disabled={{not command.device_id}} />
+                    <InputGroup @name="Command Payload" @value={{command.payload}} @disabled={{not command.device_id}} />
+                    <InputGroup @wrapperClass="mb-0" @disabled={{not command.device_id}}>
+                        <Checkbox @value={{command.wait_ack}} @label="Wait ACK" @onToggle={{fn (mut command.wait_ack)}} @disabled={{not command.device_id}} />
                     </InputGroup>
                 </div>
             {{else}}
                 <div class="flex items-center justify-center h-12">
-                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No events configured</h3>
+                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No commands configured</h3>
                 </div>
             {{/each}}
         </div>
     </ContentPanel>
-</div>
-
-<div class="mt-10 flex items-center justify-end bg-red-500">
-    <Button @type="primary" @size="lg" @icon="save" @text="Save Changes" @onClick={{this.save}} @disabled={{this.isLoading}} @isLoading={{this.isLoading}} />
+    <div class="flex items-center justify-end">
+        <Button @type="primary" @size="lg" @icon="save" @text="Save Changes" @onClick={{this.save}} @disabled={{this.isLoading}} @isLoading={{this.isLoading}} />
+    </div>
 </div>

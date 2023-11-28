@@ -109,11 +109,12 @@ class DeviceController extends Controller
 
     public function sendCommand(string $id, Request $request)
     {
+        $deviceId          = $request->input('device_id');
         $commandName       = $request->input('command_name');
         $commandProperties = $request->input('command_properties');
 
         try {
-            $response = Command::execute($id, $commandName, $commandProperties);
+            $response = Command::execute($deviceId, $commandName, $commandProperties);
         } catch (\Exception $e) {
             return response()->error($e->getMessage());
         }
