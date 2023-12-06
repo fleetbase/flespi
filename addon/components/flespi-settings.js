@@ -1,21 +1,35 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
-import { action, setProperties } from '@ember/object';
+import { action, set, setProperties } from '@ember/object';
+import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 
 export default class FlespiSettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @tracked streamUrl;
     @tracked eventSettings = [];
+    @tracked eventProperties = [];
     @tracked deviceCommands = [];
     @tracked filteredEvents = [];
-    @tracked eventSeverityOptions = [1, 2, 3, 4];
+    @tracked eventSeverityOptions = ['1', '2', '3', '4'];
     @tracked isLoading = false;
 
     constructor() {
         super(...arguments);
         this.loadFlespiOptions();
+        this.loadFlespiEventProperties();
+    }
+
+    loadFlespiEventProperties() {
+        this.fetch
+            .get('events/properties', {}, { namespace: 'flespi/int/v1' })
+            .then((eventProperties) => {
+                this.eventProperties = eventProperties;
+            })
+            .catch((error) => {
+                this.notifications.serverError(error);
+            });
     }
 
     loadFlespiOptions() {
@@ -57,12 +71,27 @@ export default class FlespiSettingsComponent extends Component {
     }
 
     @action createEventConfig() {
-        const eventConfig = { code: null, alias: null, din_alias: null, dout_alias: null, severity: null };
+        const eventConfig = { matcher: { key: null, comparator: '=', value: null }, severity: null, aliases: [] };
         this.eventSettings.pushObject(eventConfig);
     }
 
     @action removeEventConfig(index) {
         this.eventSettings.removeAt(index);
+    }
+
+    @action updateObjectProperty(event, property, value) {
+        set(event, property, value);
+    }
+
+    @action addEventAlias(event) {
+        getWithDefault(event, 'aliases', []).pushObject({
+            property: null,
+            value: null,
+        });
+    }
+
+    @action removeEventAlias(event, alias) {
+        getWithDefault(event, 'aliases', []).removeObject(alias);
     }
 
     @action addEvent(eventCode) {

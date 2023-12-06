@@ -66,6 +66,7 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                                 $router->get('/', 'EventController@all');
                                 $router->get('codes', 'EventController@getFilterableEventCodes');
                                 $router->get('vehicle', 'EventController@getFilterableEventsVehicle');
+                                $router->get('properties', 'EventController@getAllEventProperties');
                                 $router->post('resolve', 'EventController@resolveEvents');
                             }
                         );

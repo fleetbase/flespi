@@ -2,12 +2,12 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
+use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
 use Fleetbase\Models\Setting;
-use Fleetbase\Support\Utils;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class EventController extends FleetOpsController
 {
@@ -18,6 +18,12 @@ class EventController extends FleetOpsController
      */
     public $resource = 'vehicle_device_event';
 
+    /**
+     * Retrieves a paginated list of all vehicle device events.
+     *
+     * @param \Illuminate\Http\Request $request The incoming HTTP request.
+     * @return \Illuminate\Http\Response A paginated list of vehicle device events.
+     */
     public function all(Request $request)
     {
         // set the default limit
@@ -69,13 +75,7 @@ class EventController extends FleetOpsController
         $events = $paginatedEvents->getCollection();
 
         // map the config to each device event
-        $transformedEvents = $events->map(function ($event) use ($eventSettings) {
-            $event->config = Arr::first($eventSettings, function ($eventConfig) use ($event) {
-                return data_get($eventConfig, 'code') === $event->code;
-            });
-
-            return $event;
-        });
+        $transformedEvents = $this->transformEventsUsingSettings($eventSettings, $events);
 
         // set the transformed events back to the paginator
         $paginatedEvents->setCollection($transformedEvents);
@@ -85,6 +85,55 @@ class EventController extends FleetOpsController
         return $this->resource::collection($paginatedEvents);
     }
 
+    /**
+     * Transforms a collection of events using specified settings.
+     *
+     * @param array $eventSettings Configuration settings for event transformation.
+     * @param \Illuminate\Support\Collection $events Collection of events to transform.
+     * @return \Illuminate\Support\Collection Transformed collection of events.
+     */
+    public function transformEventsUsingSettings(array $eventSettings, \Illuminate\Support\Collection $events): \Illuminate\Support\Collection
+    {
+        $transformedEvents = $events->map(function ($event) use ($eventSettings) {
+            $event->configs = array_filter($eventSettings, function ($eventConfig) use ($event) {
+                $matcher = data_get($eventConfig, 'matcher');
+
+                // check if event has match for config
+                if (is_array($matcher)) {
+                    $key = data_get($matcher, 'key');
+                    $value = (string) data_get($matcher, 'value');
+
+                    return (string) Utils::getFlespiEventProperty($event->payload, $key) === $value;
+                }
+
+                return false;
+            });
+
+            // transform payload using configs
+            $transformedPayload = data_get($event, 'payload', []);
+            foreach ($event->configs as $eventConfig) {
+                $aliases = data_get($eventConfig, 'aliases', []);
+
+                foreach ($aliases as $alias) {
+                    $aliasProperty = data_get($alias, 'property');
+                    $aliasValue = data_get($alias, 'value');
+                    $transformedPayload[$aliasProperty] = $aliasValue;
+                }
+            }
+            $event->transformedPayload = $transformedPayload;
+
+            return $event;
+        });
+
+        return $transformedEvents;
+    }
+
+    /**
+     * Resolves specified vehicle device events.
+     *
+     * @param Request $request The incoming HTTP request containing events and comment.
+     * @return \Illuminate\Http\Response Response indicating the result of the operation.
+     */
     public function resolveEvents(Request $request)
     {
         $events  = $request->array('events');
@@ -98,13 +147,45 @@ class EventController extends FleetOpsController
         return response()->json(['result' => $result]);
     }
 
+    /**
+     * Retrieves a list of distinct event codes.
+     *
+     * @return \Illuminate\Http\Response List of distinct event codes.
+     */
     public function getFilterableEventCodes()
     {
         return VehicleDeviceEvent::selectRaw('distinct(code)')->get()->pluck('code');
     }
 
+    /**
+     * Retrieves a list of distinct vehicle device UUIDs.
+     *
+     * @return \Illuminate\Http\Response List of distinct vehicle device UUIDs.
+     */
     public function getFilterableEventsVehicle()
     {
         return VehicleDeviceEvent::selectRaw('distinct(vehicle_device_uuid)')->get()->pluck('vehicle_device_uuid');
+    }
+
+    /**
+     * Retrieves all unique properties from vehicle device events.
+     *
+     * @return \Illuminate\Http\Response List of all unique event properties.
+     */
+    public function getAllEventProperties()
+    {
+        $query = "SELECT DISTINCT JSON_UNQUOTE(JSON_KEYS(payload)) AS `key` FROM vehicle_device_events";
+        $results = DB::select($query);
+
+        $allKeys = [];
+        foreach ($results as $result) {
+            $keys = json_decode($result->key);
+            if (is_array($keys)) {
+                $allKeys = array_merge($allKeys, $keys);
+            }
+        }
+
+        $uniqueKeys = array_values(array_unique($allKeys));
+        return response()->json($uniqueKeys);
     }
 }
