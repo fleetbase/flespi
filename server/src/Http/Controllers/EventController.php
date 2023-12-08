@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
 use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class EventController extends FleetOpsController
@@ -95,6 +96,13 @@ class EventController extends FleetOpsController
     public function transformEventsUsingSettings(array $eventSettings, \Illuminate\Support\Collection $events): \Illuminate\Support\Collection
     {
         $transformedEvents = $events->map(function ($event) use ($eventSettings) {
+            // set default event
+            $event->event = $event->code;
+
+            // set default severity
+            $event->severity = 0;
+
+            // get configs
             $event->configs = array_filter($eventSettings, function ($eventConfig) use ($event) {
                 $matcher = data_get($eventConfig, 'matcher');
 
@@ -103,13 +111,19 @@ class EventController extends FleetOpsController
                     $key = data_get($matcher, 'key');
                     $value = (string) data_get($matcher, 'value');
 
-                    return (string) Utils::getFlespiEventProperty($event->payload, $key) === $value;
+                    return Utils::getFlespiEventPropertyAsString($event->payload, $key) === $value;
                 }
 
                 return false;
             });
 
+            // set severity using last event config
+            if (!empty($event->configs) && $lastEventConfig = Arr::last($event->configs)) {
+                $event->severity = data_get($lastEventConfig, 'severity', 0);
+            }
+
             // transform payload using configs
+            $eventValues = [];
             $transformedPayload = data_get($event, 'payload', []);
             foreach ($event->configs as $eventConfig) {
                 $aliases = data_get($eventConfig, 'aliases', []);
@@ -117,10 +131,20 @@ class EventController extends FleetOpsController
                 foreach ($aliases as $alias) {
                     $aliasProperty = data_get($alias, 'property');
                     $aliasValue = data_get($alias, 'value');
+                    
+                    if ($aliasValue) {
+                        $eventValues[] = $aliasValue;
+                    }
+
                     $transformedPayload[$aliasProperty] = $aliasValue;
                 }
             }
             $event->transformedPayload = $transformedPayload;
+
+            // set the alias values to the event
+            if ($eventValues) {
+                $event->event = implode(', ', $eventValues);
+            }
 
             return $event;
         });
