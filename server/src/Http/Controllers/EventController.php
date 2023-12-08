@@ -2,9 +2,9 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
-use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
 use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
+use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -22,8 +22,9 @@ class EventController extends FleetOpsController
     /**
      * Retrieves a paginated list of all vehicle device events.
      *
-     * @param \Illuminate\Http\Request $request The incoming HTTP request.
-     * @return \Illuminate\Http\Response A paginated list of vehicle device events.
+     * @param \Illuminate\Http\Request $request the incoming HTTP request
+     *
+     * @return \Illuminate\Http\Response a paginated list of vehicle device events
      */
     public function all(Request $request)
     {
@@ -89,9 +90,10 @@ class EventController extends FleetOpsController
     /**
      * Transforms a collection of events using specified settings.
      *
-     * @param array $eventSettings Configuration settings for event transformation.
-     * @param \Illuminate\Support\Collection $events Collection of events to transform.
-     * @return \Illuminate\Support\Collection Transformed collection of events.
+     * @param array                          $eventSettings configuration settings for event transformation
+     * @param \Illuminate\Support\Collection $events        collection of events to transform
+     *
+     * @return \Illuminate\Support\Collection transformed collection of events
      */
     public function transformEventsUsingSettings(array $eventSettings, \Illuminate\Support\Collection $events): \Illuminate\Support\Collection
     {
@@ -108,7 +110,7 @@ class EventController extends FleetOpsController
 
                 // check if event has match for config
                 if (is_array($matcher)) {
-                    $key = data_get($matcher, 'key');
+                    $key   = data_get($matcher, 'key');
                     $value = (string) data_get($matcher, 'value');
 
                     return Utils::getFlespiEventPropertyAsString($event->payload, $key) === $value;
@@ -123,15 +125,15 @@ class EventController extends FleetOpsController
             }
 
             // transform payload using configs
-            $eventValues = [];
+            $eventValues        = [];
             $transformedPayload = data_get($event, 'payload', []);
             foreach ($event->configs as $eventConfig) {
                 $aliases = data_get($eventConfig, 'aliases', []);
 
                 foreach ($aliases as $alias) {
                     $aliasProperty = data_get($alias, 'property');
-                    $aliasValue = data_get($alias, 'value');
-                    
+                    $aliasValue    = data_get($alias, 'value');
+
                     if ($aliasValue) {
                         $eventValues[] = $aliasValue;
                     }
@@ -155,8 +157,9 @@ class EventController extends FleetOpsController
     /**
      * Resolves specified vehicle device events.
      *
-     * @param Request $request The incoming HTTP request containing events and comment.
-     * @return \Illuminate\Http\Response Response indicating the result of the operation.
+     * @param Request $request the incoming HTTP request containing events and comment
+     *
+     * @return \Illuminate\Http\Response response indicating the result of the operation
      */
     public function resolveEvents(Request $request)
     {
@@ -174,7 +177,7 @@ class EventController extends FleetOpsController
     /**
      * Retrieves a list of distinct event codes.
      *
-     * @return \Illuminate\Http\Response List of distinct event codes.
+     * @return \Illuminate\Http\Response list of distinct event codes
      */
     public function getFilterableEventCodes()
     {
@@ -184,7 +187,7 @@ class EventController extends FleetOpsController
     /**
      * Retrieves a list of distinct vehicle device UUIDs.
      *
-     * @return \Illuminate\Http\Response List of distinct vehicle device UUIDs.
+     * @return \Illuminate\Http\Response list of distinct vehicle device UUIDs
      */
     public function getFilterableEventsVehicle()
     {
@@ -194,11 +197,11 @@ class EventController extends FleetOpsController
     /**
      * Retrieves all unique properties from vehicle device events.
      *
-     * @return \Illuminate\Http\Response List of all unique event properties.
+     * @return \Illuminate\Http\Response list of all unique event properties
      */
     public function getAllEventProperties()
     {
-        $query = "SELECT DISTINCT JSON_UNQUOTE(JSON_KEYS(payload)) AS `key` FROM vehicle_device_events";
+        $query   = 'SELECT DISTINCT JSON_UNQUOTE(JSON_KEYS(payload)) AS `key` FROM vehicle_device_events';
         $results = DB::select($query);
 
         $allKeys = [];
@@ -210,6 +213,7 @@ class EventController extends FleetOpsController
         }
 
         $uniqueKeys = array_values(array_unique($allKeys));
+
         return response()->json($uniqueKeys);
     }
 }
