@@ -6,11 +6,12 @@ import { isBlank } from '@ember/utils';
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { format } from 'date-fns';
+import TableCellEventWithSeverityComponent from './table/cell/event-with-severity';
 
 const createFlespiEventObject = (event) => {
     return {
         uuid: event.id,
-        name: event.payload['report.code'],
+        name: event.event,
         device_name: event.payload['device.name'],
         speed: event.payload['position.speed'],
         timestamp: format(new Date(event.created_at), 'yyyy-MM-dd HH:mm'),
@@ -105,16 +106,9 @@ export default class EventsDrawerComponent extends Component {
     @tracked columns = [
         {
             label: 'Event',
-            valuePath: 'config.alias',
-            width: '100px',
-            cellComponent: 'table/cell/anchor',
-            onClick: this.viewEventDetails,
-        },
-        {
-            label: 'Event Code',
-            valuePath: 'code',
-            width: '60px',
-            cellComponent: 'table/cell/anchor',
+            valuePath: 'name',
+            width: '120px',
+            cellComponent: TableCellEventWithSeverityComponent,
             onClick: this.viewEventDetails,
         },
         {
@@ -140,7 +134,7 @@ export default class EventsDrawerComponent extends Component {
         },
         {
             label: 'Severity',
-            valuePath: 'config.severity',
+            valuePath: 'severity',
             width: '80px',
         },
         {

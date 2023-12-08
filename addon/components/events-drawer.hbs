@@ -5,12 +5,12 @@
         </label>
         <div class="ml-2">
             <DropdownButton @text="Filter" @icon="filter" @size="xs">
-                <div class="filters-dropdown-container">
+                <div class="filters-dropdown-container max-w-500px">
                     <div class="filters-dropdown-header">
                         <h4>{{or @dropdownHeaderText "Filters"}}</h4>
                     </div>
                     <div class="filters-dropdown-body">
-                        <div class="grid grid-cols-3 lg:grid-cols-3 sm:grid-cols-1 gap-2 w-full mb-4">
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 w-full mb-4">
                             <div class="fleetbase-power-select dark:text-white">
                                 <PowerSelect
                                     @renderInPlace={{true}}

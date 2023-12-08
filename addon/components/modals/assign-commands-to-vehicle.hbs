@@ -10,7 +10,7 @@
                     </div>
                 </InputGroup>
             </div>
-            {{#each @options.deviceCommands as |command index|}}
+            {{#each @options.deviceCommands as |command|}}
                 <InputGroup>
                     <Checkbox @value={{command.selected}} @onToggle={{fn @options.assignCommand command}} @label={{command.name}} />
                 </InputGroup>

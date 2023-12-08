@@ -12,15 +12,49 @@
             {{#each this.eventSettings as |event index|}}
                 <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
                     <div class="flex justify-end flex-1 mb-2">
-                        <Button @type="danger" @text="Remove event configuration" @icon="trash" @onClick={{fn this.removeEventConfig index}} />
+                        <Button @type="danger" @size="xs" @helpText="Remove event configuration" @icon="trash" @onClick={{fn this.removeEventConfig index}} />
                     </div>
-                    <InputGroup @name="Event Code" @value={{event.code}} />
-                    <InputGroup @name="Event Alias" @value={{event.alias}} />
-                    <InputGroup @name="Event Din Alias" @value={{event.din_alias}} />
-                    <InputGroup @name="Event Dout Alias" @value={{event.dout_alias}} />
-                    <InputGroup @name="Event Severity">
-                        <Select @options={{this.eventSeverityOptions}} @value={{event.severity}} @onSelect={{fn (mut event.severity)}} @placeholder="Select event severity" />
-                    </InputGroup>
+                    <div class="grid grid-cols-5 gap-1 border border-gray-200 dark:border-gray-700 rounded-md px-4 py-1">
+                        <div class="col-span-5">
+                            <strong class="font-semibold">Matcher</strong>
+                        </div>
+                        <InputGroup @name="Select Property" @wrapperClass="col-span-2">
+                            <div class="fleetbase-power-select dark:text-white">
+                                <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{event.matcher.key}} @onChange={{fn this.updateObjectProperty event "matcher.key"}} @options={{this.eventProperties}} @allowClear={{true}} @triggerClass="form-select form-input" @placeholder="Select property..." as |prop|>
+                                    {{prop}}
+                                </PowerSelect>
+                            </div>
+                        </InputGroup>
+                        <div class="flex items-center justify-center">
+                            <span class="font-2xl font-bold">=</span>
+                        </div>
+                        <InputGroup @name="Value" @value={{event.matcher.value}} @wrapperClass="col-span-2" />
+                        <InputGroup @name="Severity" @wrapperClass="col-span-2">
+                            <Select @options={{this.eventSeverityOptions}} @value={{event.severity}} @onSelect={{fn this.updateObjectProperty event "severity"}} @placeholder="Select event severity" class="w-full" />
+                        </InputGroup>
+                    </div>
+                    <div class="col-span-5">
+                        <div class="flex justify-end flex-1 my-2">
+                            <Button @size="xs" @text="Add Alias" @icon="plus" @onClick={{fn this.addEventAlias event}} />
+                        </div>
+                        <div class="space-y-2">
+                            {{#each event.aliases as |alias|}}
+                                <div class="grid grid-cols-2 gap-2">
+                                    <InputGroup @name="Select Property">
+                                        <div class="fleetbase-power-select dark:text-white">
+                                            <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{alias.property}} @onChange={{fn this.updateObjectProperty alias "property"}} @options={{this.eventProperties}} @allowClear={{true}} @triggerClass="form-select form-input" @placeholder="Select property..." as |prop|>
+                                                {{prop}}
+                                            </PowerSelect>
+                                        </div>
+                                    </InputGroup>
+                                    <div class="flex flex-row items-center">
+                                        <InputGroup @name="Alias Value" @value={{alias.value}} @wrapperClass="flex-1 mr-2" />
+                                        <Button @type="danger" @size="xs" @helpText="Remove event alias" @icon="trash" @onClick={{fn this.removeEventAlias event alias}} />
+                                    </div>
+                                </div>
+                            {{/each}}
+                        </div>
+                    </div>
                 </div>
             {{else}}
                 <div class="flex items-center justify-center h-12">
@@ -61,7 +95,7 @@
             {{/each}}
         </div>
     </ContentPanel>
-    <div class="flex items-center justify-end">
+    <EmberWormhole @to="next-view-section-subheader-actions">
         <Button @type="primary" @size="lg" @icon="save" @text="Save Changes" @onClick={{this.save}} @disabled={{this.isLoading}} @isLoading={{this.isLoading}} />
-    </div>
+    </EmberWormhole>
 </div>

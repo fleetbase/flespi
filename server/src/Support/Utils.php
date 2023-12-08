@@ -40,4 +40,15 @@ class Utils extends SupportUtils
 
         return $defaultValue;
     }
+
+    public static function getFlespiEventPropertyAsString($event, $property)
+    {
+        $value = static::getFlespiEventProperty($event, $property);
+
+        if (is_bool($value)) {
+            return $value ? 'true' : 'false';
+        }
+
+        return (string) $value;
+    }
 }

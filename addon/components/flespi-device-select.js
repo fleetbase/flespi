@@ -65,7 +65,7 @@ export default class FespiDeviceSelectComponent extends Component {
             if (typeof deviceId === 'string' || typeof deviceId === 'number') {
                 return id === deviceId;
             }
-            
+
             return deviceId.id === id;
         });
     }

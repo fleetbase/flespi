@@ -7,7 +7,7 @@ export default class ModalsEventDetailComponent extends Component {
 
     constructor(owner, { options }) {
         super(...arguments);
-        
+
         this.eventPayload = groupProperties(options.event.payload);
     }
 }

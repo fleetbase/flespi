@@ -1,12 +1,17 @@
 'use strict';
 
 module.exports = {
-  overrides: [
-    {
-      files: '*.{js,ts}',
-      options: {
-        singleQuote: true,
-      },
-    },
-  ],
+    trailingComma: 'es5',
+    tabWidth: 4,
+    semi: true,
+    singleQuote: true,
+    printWidth: 190,
+    overrides: [
+        {
+            files: '*.hbs',
+            options: {
+                singleQuote: false,
+            },
+        },
+    ],
 };

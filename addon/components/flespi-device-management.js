@@ -2,9 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
-import { later } from '@ember/runloop';
 import injectEngineService from '@fleetbase/ember-core/utils/inject-engine-service';
-import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
 import getDeviceLocations from '../utils/get-device-locations';
 import setupFlespiDevice from '../utils/setup-flespi-device';
 
@@ -59,7 +57,7 @@ export default class FlespiDeviceManagementComponent extends Component {
                 });
             },
             deviceLocationSelect: this.deviceLocationSelect,
-            confirm: (modal, done) => {
+            confirm: (modal) => {
                 modal.startLoading();
 
                 return device
@@ -81,7 +79,7 @@ export default class FlespiDeviceManagementComponent extends Component {
             body: 'Are you sure you want to delete this device? All of your data associated with this device will become inaccessible. This action cannot be undone.',
             confirm: (modal) => {
                 modal.startLoading();
-                
+
                 return device
                     .destroyRecord()
                     .then(() => {
