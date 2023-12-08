@@ -138,7 +138,7 @@ export default function getFlespiDeviceFields(typeId) {
     const fields = get(flespiDeviceTypeFields, typeId.toString());
     const fieldsObject = {};
 
-    if (Array.isArray(fields)) {
+    if (isArray(fields)) {
         fields.forEach((property) => {
             if (typeof flespiDeviceFields[property] !== undefined) {
                 fieldsObject[property] = flespiDeviceFields[property];

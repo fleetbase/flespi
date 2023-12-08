@@ -1,7 +1,7 @@
 <Modal::Default @modalIsOpened={{@modalIsOpened}} @options={{@options}} @confirm={{@onConfirm}} @decline={{@onDecline}}>
     <div class="modal-body-container">
         <div class="space-y-2">
-            {{#each @options.deviceCommands as |command index|}}
+            {{#each @options.deviceCommands as |command|}}
                 <InputGroup>
                     <Checkbox @value={{command.selected}} @onToggle={{fn @options.assignCommand command}} @label={{command.name}} />
                 </InputGroup>

@@ -4,23 +4,23 @@ import { render } from '@ember/test-helpers';
 import { hbs } from 'ember-cli-htmlbars';
 
 module('Integration | Component | modals/assign-commands', function (hooks) {
-  setupRenderingTest(hooks);
+    setupRenderingTest(hooks);
 
-  test('it renders', async function (assert) {
-    // Set any properties with this.set('myProperty', 'value');
-    // Handle any actions with this.set('myAction', function(val) { ... });
+    test('it renders', async function (assert) {
+        // Set any properties with this.set('myProperty', 'value');
+        // Handle any actions with this.set('myAction', function(val) { ... });
 
-    await render(hbs`<Modals::AssignCommands />`);
+        await render(hbs`<Modals::AssignCommands />`);
 
-    assert.dom(this.element).hasText('');
+        assert.dom(this.element).hasText('');
 
-    // Template block usage:
-    await render(hbs`
+        // Template block usage:
+        await render(hbs`
       <Modals::AssignCommands>
         template block text
       </Modals::AssignCommands>
     `);
 
-    assert.dom(this.element).hasText('template block text');
-  });
+        assert.dom(this.element).hasText('template block text');
+    });
 });

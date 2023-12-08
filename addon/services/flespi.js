@@ -1,10 +1,8 @@
 import Service from '@ember/service';
-import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, setProperties } from '@ember/object';
 import { isArray } from '@ember/array';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
-import getFlespiDeviceFields from '../utils/get-flespi-device-fields';
 import setupFlespiDevice from '../utils/setup-flespi-device';
 
 export default class FlespiService extends Service {
@@ -36,7 +34,7 @@ export default class FlespiService extends Service {
             selectedCommand: null,
             device,
             assignedCommands,
-            confirm: async (modal, done) => {
+            confirm: async (modal) => {
                 modal.startLoading();
 
                 const selectedCommand = modal.getOption('selectedCommand');
@@ -51,7 +49,7 @@ export default class FlespiService extends Service {
             body: `Command Name: ${command.name}`,
             acceptButtonText: 'Execute',
             acceptButtonIcon: 'play',
-            confirm: (modal, done) => {
+            confirm: (modal) => {
                 modal.startLoading();
                 return this.sendCommandToServer(device, command);
             },
@@ -66,6 +64,7 @@ export default class FlespiService extends Service {
             command_properties: {
                 payload: command.payload,
                 wait_ack: command.wait_ack,
+                ...commandProperties,
             },
         };
 
@@ -92,8 +91,8 @@ export default class FlespiService extends Service {
                 // start loading
                 this.modalsManager.startLoading();
                 // load commands from settings
-                const assignCommands = getWithDefault(device, 'meta.assignedCommands', []);
-                const deviceCommands = await this.loadDeviceCommands(device, assignCommands);
+                const assignedCommands = getWithDefault(device, 'meta.assignedCommands', []);
+                const deviceCommands = await this.loadDeviceCommands(device, assignedCommands);
                 // stop loading
                 this.modalsManager.stopLoading();
                 // set the selected device commands
@@ -225,7 +224,7 @@ export default class FlespiService extends Service {
                     assignedCommands.removeObject(assignedCommand);
                 }
             },
-            confirm: (modal, done) => {
+            confirm: (modal) => {
                 modal.startLoading();
 
                 // set the assigned commands

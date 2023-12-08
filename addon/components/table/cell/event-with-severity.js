@@ -7,20 +7,20 @@ export default class TableCellEventWithSeverityComponent extends Component {
     @tracked severityLevels = [
         {
             severity: 1,
-            color: 'green'
+            color: 'green',
         },
         {
             severity: 2,
-            color: 'blue'
+            color: 'blue',
         },
         {
             severity: 3,
-            color: 'yellow'
+            color: 'yellow',
         },
         {
             severity: 4,
-            color: 'red'
-        }
+            color: 'red',
+        },
     ];
 
     constructor(owner, { row, column }) {
