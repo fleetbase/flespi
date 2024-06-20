@@ -263,7 +263,7 @@ export default class FlespiService extends Service {
         return this.fetch.get(`devices/${device.device_id}/commands`, params, { namespace: 'flespi/int/v1' });
     }
 
-    getAllDevices(params = {}) {
+    @action getAllDevices(params = {}) {
         return this.fetch.get('devices', params, { namespace: 'flespi/int/v1' });
     }
 

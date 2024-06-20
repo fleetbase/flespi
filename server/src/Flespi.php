@@ -2,6 +2,7 @@
 
 namespace Fleetbase\Flespi;
 
+use Fleetbase\Models\Setting;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
@@ -49,7 +50,11 @@ class Flespi
      */
     public function __construct(array $options = [])
     {
-        $this->accessToken = data_get($options, 'access_token', config('flespi.access_token'));
+        $accessToken = Setting::lookup('flespi.access_token');
+        if (!$accessToken) {
+            $accessToken = data_get($options, 'access_token', config('flespi.access_token'));
+        }
+        $this->accessToken = $accessToken;
         $this->baseUrl     = data_get($options, 'base_url', config('flespi.base_url', $this->baseUrl));
     }
 

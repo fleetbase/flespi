@@ -8,6 +8,8 @@ export default class FlespiSettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @tracked streamUrl;
+    @tracked accessToken;
+    @tracked error;
     @tracked eventSettings = [];
     @tracked eventProperties = [];
     @tracked deviceCommands = [];
@@ -35,11 +37,13 @@ export default class FlespiSettingsComponent extends Component {
     loadFlespiOptions() {
         this.fetch
             .get('settings', {}, { namespace: 'flespi/int/v1' })
-            .then(({ streamUrl, eventSettings, deviceCommands, filteredEvents }) => {
+            .then(({ accessToken, streamUrl, eventSettings, deviceCommands, filteredEvents, error }) => {
+                this.accessToken = accessToken;
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
                 this.filteredEvents = filteredEvents;
                 this.deviceCommands = deviceCommands;
+                this.error = error;
             })
             .catch((error) => {
                 this.notifications.serverError(error);
@@ -52,10 +56,11 @@ export default class FlespiSettingsComponent extends Component {
         this.fetch
             .post(
                 'settings',
-                { streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents, deviceCommands: this.deviceCommands },
+                { accessToken: this.accessToken, streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents, deviceCommands: this.deviceCommands },
                 { namespace: 'flespi/int/v1' }
             )
-            .then(({ streamUrl, eventSettings, filteredEvents, deviceCommands }) => {
+            .then(({ accessToken, streamUrl, eventSettings, filteredEvents, deviceCommands }) => {
+                this.accessToken = accessToken;
                 this.streamUrl = streamUrl;
                 this.eventSettings = eventSettings;
                 this.filteredEvents = filteredEvents;

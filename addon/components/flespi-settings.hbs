@@ -1,5 +1,14 @@
 <div class="space-y-4" {{increase-height-by 800}}>
+    {{#if this.error}}
+        <div class="rounded-lg px-4 py-3 flex items-center text-red-100 bg-red-700 border border-red-900">
+            {{this.error}}
+        </div>
+    {{/if}}
     <ContentPanel @title="Flespi Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <InputGroup @name="Access Token" @helpText="Your Flespi API Access Token.">
+            {{! template-lint-disable require-input-label }}
+            <Input @value={{this.accessToken}} placeholder="Flespi Access Token" class="form-input form-input-sm w-full" disabled={{this.isLoading}} />
+        </InputGroup>
         <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
             {{! template-lint-disable require-input-label }}
             <Input @value={{this.streamUrl}} placeholder="Set the primary stream URL" class="form-input form-input-sm w-full" disabled={{this.isLoading}} />
@@ -20,7 +29,17 @@
                         </div>
                         <InputGroup @name="Select Property" @wrapperClass="col-span-2">
                             <div class="fleetbase-power-select dark:text-white">
-                                <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{event.matcher.key}} @onChange={{fn this.updateObjectProperty event "matcher.key"}} @options={{this.eventProperties}} @allowClear={{true}} @triggerClass="form-select form-input" @placeholder="Select property..." as |prop|>
+                                <PowerSelect
+                                    @renderInPlace={{true}}
+                                    @searchEnabled={{true}}
+                                    @selected={{event.matcher.key}}
+                                    @onChange={{fn this.updateObjectProperty event "matcher.key"}}
+                                    @options={{this.eventProperties}}
+                                    @allowClear={{true}}
+                                    @triggerClass="form-select form-input"
+                                    @placeholder="Select property..."
+                                    as |prop|
+                                >
                                     {{prop}}
                                 </PowerSelect>
                             </div>
@@ -30,7 +49,13 @@
                         </div>
                         <InputGroup @name="Value" @value={{event.matcher.value}} @wrapperClass="col-span-2" />
                         <InputGroup @name="Severity" @wrapperClass="col-span-2">
-                            <Select @options={{this.eventSeverityOptions}} @value={{event.severity}} @onSelect={{fn this.updateObjectProperty event "severity"}} @placeholder="Select event severity" class="w-full" />
+                            <Select
+                                @options={{this.eventSeverityOptions}}
+                                @value={{event.severity}}
+                                @onSelect={{fn this.updateObjectProperty event "severity"}}
+                                @placeholder="Select event severity"
+                                class="w-full"
+                            />
                         </InputGroup>
                     </div>
                     <div class="col-span-5">
@@ -42,7 +67,17 @@
                                 <div class="grid grid-cols-2 gap-2">
                                     <InputGroup @name="Select Property">
                                         <div class="fleetbase-power-select dark:text-white">
-                                            <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{alias.property}} @onChange={{fn this.updateObjectProperty alias "property"}} @options={{this.eventProperties}} @allowClear={{true}} @triggerClass="form-select form-input" @placeholder="Select property..." as |prop|>
+                                            <PowerSelect
+                                                @renderInPlace={{true}}
+                                                @searchEnabled={{true}}
+                                                @selected={{alias.property}}
+                                                @onChange={{fn this.updateObjectProperty alias "property"}}
+                                                @options={{this.eventProperties}}
+                                                @allowClear={{true}}
+                                                @triggerClass="form-select form-input"
+                                                @placeholder="Select property..."
+                                                as |prop|
+                                            >
                                                 {{prop}}
                                             </PowerSelect>
                                         </div>
@@ -66,7 +101,16 @@
 
     <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
         <InputGroup @name="Event Config">
-            <TagInput class="form-input" @placeholder="Add the events you only want to receive" @value={{this.filteredEvents}} @allowSpacesInTags={{false}} @tags={{this.filteredEvents}} @addTag={{this.addEvent}} @removeTagAtIndex={{this.removeEvent}} as |event|>
+            <TagInput
+                class="form-input"
+                @placeholder="Add the events you only want to receive"
+                @value={{this.filteredEvents}}
+                @allowSpacesInTags={{false}}
+                @tags={{this.filteredEvents}}
+                @addTag={{this.addEvent}}
+                @removeTagAtIndex={{this.removeEvent}}
+                as |event|
+            >
                 {{event}}
             </TagInput>
         </InputGroup>

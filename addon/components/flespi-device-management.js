@@ -12,14 +12,29 @@ export default class FlespiDeviceManagementComponent extends Component {
     @service notifications;
     @service fetch;
     @service hostRouter;
+    @service flespi;
     @service universe;
     @tracked devices = [];
     @tracked deviceLocations = getDeviceLocations();
 
     constructor() {
         super(...arguments);
+        // there is a bug in this utility which breaks service injection
+        // temporary hack fix it to override services from this component
         injectEngineService(this, '@fleetbase/flespi-engine', 'flespi');
+        this.injectServicesToFlespiService();
         this.loadDevicesForVehicle();
+    }
+
+    injectServicesToFlespiService() {
+        if (this.flespi) {
+            this.flespi.store = this.store;
+            this.flespi.fetch = this.fetch;
+            this.flespi.hostRouter = this.hostRouter;
+            this.flespi.modalsManager = this.modalsManager;
+            this.flespi.notifications = this.notifications;
+            this.flespi.universe = this.universe;
+        }
     }
 
     loadDevicesForVehicle() {
