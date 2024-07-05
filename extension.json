@@ -3,7 +3,7 @@
     "version": "0.1.8",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "repository": "https://github.com/fleetbase/flespi",
-    "license": "MIT",
+    "license": "AGPL-3.0-or-later",
     "author": "Fleetbase Pte Ltd <hello@fleetbase.io>",
     "engine": "package.json",
     "api": "composer.json"
