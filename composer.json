@@ -14,7 +14,7 @@
         }
     ],
     "require": {
-        "php": "^7.4|^8.0|^8.1",
+        "php": "^7.4|^8.x",
         "fleetbase/core-api": "^1.4.27",
         "fleetbase/fleetops-api": "^0.5.2",
         "php-http/guzzle7-adapter": "^1.0",
