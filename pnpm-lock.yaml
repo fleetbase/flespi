@@ -2,14 +2,14 @@ lockfileVersion: '6.0'
 
 dependencies:
   '@fleetbase/ember-core':
-    specifier: ^0.2.11
-    version: 0.2.11(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0)
+    specifier: ^0.2.12
+    version: 0.2.12(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0)
   '@fleetbase/ember-ui':
-    specifier: ^0.2.16
-    version: 0.2.16(@ember/test-helpers@2.8.1)(@glimmer/component@1.1.2)(@glimmer/tracking@1.1.2)(ember-source@5.4.0)(postcss@8.4.35)(rollup@4.12.0)(tracked-built-ins@3.3.0)(webpack@5.74.0)
+    specifier: ^0.2.18
+    version: 0.2.18(@ember/test-helpers@2.8.1)(@glimmer/component@1.1.2)(@glimmer/tracking@1.1.2)(ember-source@5.4.0)(postcss@8.4.35)(rollup@4.12.0)(tracked-built-ins@3.3.0)(webpack@5.74.0)
   '@fleetbase/fleetops-data':
-    specifier: ^0.1.15
-    version: 0.1.15
+    specifier: ^0.1.16
+    version: 0.1.16(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0)
   '@fortawesome/ember-fontawesome':
     specifier: ^0.4.1
     version: 0.4.1(rollup@4.12.0)
@@ -2314,8 +2314,8 @@ packages:
       - supports-color
     dev: false
 
-  /@fleetbase/ember-core@0.2.11(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0):
-    resolution: {integrity: sha512-ogf1J1Yv1kJ3/8eUGzdS2l1UjDZE4b4u3q/86Ue0X2tskzTNSto3P8MWt/BaXAke1E0UbDXOq4aeB624OgTm7w==}
+  /@fleetbase/ember-core@0.2.12(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0):
+    resolution: {integrity: sha512-/ZoZsoGKqtw6AhvK5UYQm24+xyzRo10x8V8g7bEvO4tuPKmtXQj67RcIojh2yplWZNow5LyT8oYZZU3Ft35JXg==}
     engines: {node: '>= 18'}
     dependencies:
       '@babel/core': 7.23.9
@@ -2347,8 +2347,8 @@ packages:
       - webpack
     dev: false
 
-  /@fleetbase/ember-ui@0.2.16(@ember/test-helpers@2.8.1)(@glimmer/component@1.1.2)(@glimmer/tracking@1.1.2)(ember-source@5.4.0)(postcss@8.4.35)(rollup@4.12.0)(tracked-built-ins@3.3.0)(webpack@5.74.0):
-    resolution: {integrity: sha512-RLdqzTDAEbOyIfSrNb3JsS/i9wZ5hy0/CnfK68ccIpC6AePImxBrmqUUYDiTzN3afUFjBGpg7P+uwNT8FwM2nw==}
+  /@fleetbase/ember-ui@0.2.18(@ember/test-helpers@2.8.1)(@glimmer/component@1.1.2)(@glimmer/tracking@1.1.2)(ember-source@5.4.0)(postcss@8.4.35)(rollup@4.12.0)(tracked-built-ins@3.3.0)(webpack@5.74.0):
+    resolution: {integrity: sha512-lOwUmwstfM/o1NdlB1jv6mPdyGfmcZuJGFdYdITfayMCW7CwAZBY84czwV5w53AQbFCt4A5nkGXxV6EGUDjA4A==}
     engines: {node: '>= 18'}
     dependencies:
       '@babel/core': 7.23.9
@@ -2430,16 +2430,24 @@ packages:
       - webpack-command
     dev: false
 
-  /@fleetbase/fleetops-data@0.1.15:
-    resolution: {integrity: sha512-vASD94APnJqtikQJ8RIqmARmGv9V16pxBJ74azzT/0hNQS9n1VUDiluIJEyuNGnb/BceYIIODdQ7+qi2/cktGw==}
+  /@fleetbase/fleetops-data@0.1.16(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0):
+    resolution: {integrity: sha512-oUslPUZ9pffUn6WLGm33SvV40D7tH6xXPSFXlse6zJYxvjJLKmogeeEsHPr+Iqz9S83dzvFheLv9TfvqvYOUow==}
     engines: {node: '>= 18'}
     dependencies:
       '@babel/core': 7.23.9
+      '@fleetbase/ember-core': 0.2.12(@ember/test-helpers@2.8.1)(ember-source@5.4.0)(webpack@5.74.0)
       date-fns: 2.30.0
       ember-cli-babel: 8.2.0(@babel/core@7.23.9)
       ember-cli-htmlbars: 6.3.0
     transitivePeerDependencies:
+      - '@ember/test-helpers'
+      - '@glint/template'
+      - bufferutil
+      - ember-source
       - supports-color
+      - typescript
+      - utf-8-validate
+      - webpack
     dev: false
 
   /@floating-ui/core@1.6.0:
@@ -6061,6 +6069,7 @@ packages:
 
   /copy-concurrently@1.0.5:
     resolution: {integrity: sha512-f2domd9fsVDFtaFcbaRZuYXwtdmnzqbADSwhSWYxYB/Q8zsdUUFMXVRwXGDMWmbEzAn1kdRrtI1T/KTFOL4X2A==}
+    deprecated: This package is no longer supported.
     dependencies:
       aproba: 1.2.0
       fs-write-stream-atomic: 1.0.10
@@ -9410,6 +9419,7 @@ packages:
 
   /fs-write-stream-atomic@1.0.10:
     resolution: {integrity: sha512-gehEzmPn2nAwr39eay+x3X34Ra+M2QlVUTLhkXPjWdeO8RF9kszk116avgBJM3ZyNHgHXBNx+VmPaFC36k0PzA==}
+    deprecated: This package is no longer supported.
     dependencies:
       graceful-fs: 4.2.11
       iferr: 0.1.5
@@ -11324,6 +11334,7 @@ packages:
 
   /move-concurrently@1.0.1:
     resolution: {integrity: sha512-hdrFxZOycD/g6A6SoI2bB5NA/5NEqD0569+S47WZhPvm46sD50ZHdYaFmnua5lndde9rCHGjmfK7Z8BuCt/PcQ==}
+    deprecated: This package is no longer supported.
     dependencies:
       aproba: 1.2.0
       copy-concurrently: 1.0.5

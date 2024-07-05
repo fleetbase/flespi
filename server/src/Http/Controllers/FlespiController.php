@@ -21,8 +21,9 @@ class FlespiController extends Controller
 
     public function getSettings()
     {
-        $streamUrl = null;
-        $error     = null;
+        $streamUrl  = null;
+        $error      = null;
+        $stream     = null;
 
         // get flespi access token
         $accessToken = Setting::lookup('flespi.access_token');
