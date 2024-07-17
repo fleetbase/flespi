@@ -18,6 +18,7 @@ export default class FlespiEngine extends Engine {
     dependencies = {
         services,
         externalRoutes,
+        engines: ['@fleetbase/fleetops-engine'],
     };
     setupExtension = function (app, engine, universe) {
         // register events to the fleetops scope drawer
