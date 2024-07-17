@@ -18,8 +18,8 @@ export default class FlespiEngine extends Engine {
     dependencies = {
         services,
         externalRoutes,
-        engines: ['@fleetbase/fleetops-engine'],
     };
+    engineDependencies = ['@fleetbase/fleetops-engine'];
     setupExtension = function (app, engine, universe) {
         // register events to the fleetops scope drawer
         universe.registerMenuItem('component:live-map-drawer', 'Events', {
