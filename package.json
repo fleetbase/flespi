@@ -1,6 +1,6 @@
 {
     "name": "@fleetbase/flespi-engine",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "keywords": [
         "fleetbase-extension",
@@ -38,12 +38,12 @@
         "publish:github": "npm config set '@fleetbase:registry' https://npm.pkg.github.com/ && npm publish --access restricted"
     },
     "dependencies": {
-        "@fleetbase/ember-core": "^0.2.12",
-        "@fleetbase/ember-ui": "^0.2.18",
-        "@fleetbase/fleetops-data": "^0.1.16",
-        "@fortawesome/ember-fontawesome": "^0.4.1",
-        "@fortawesome/fontawesome-svg-core": "^6.4.0",
-        "@fortawesome/free-solid-svg-icons": "^6.4.0",
+        "@fleetbase/ember-core": "^0.2.13",
+        "@fleetbase/ember-ui": "^0.2.19",
+        "@fleetbase/fleetops-data": "^0.1.17",
+        "@fortawesome/ember-fontawesome": "^2.0.0",
+        "@fortawesome/fontawesome-svg-core": "6.4.0",
+        "@fortawesome/free-solid-svg-icons": "6.4.0",
         "ember-cli-babel": "^8.2.0",
         "ember-cli-htmlbars": "^6.3.0",
         "ember-intl": "6.3.2",
@@ -70,7 +70,7 @@
         "ember-concurrency-decorators": "^2.0.3",
         "ember-data": "^4.12.5",
         "ember-disable-prototype-extensions": "^1.1.3",
-        "ember-engines": "^0.8.23",
+        "ember-engines": "^0.9.0",
         "ember-load-initializers": "^2.1.2",
         "ember-math-helpers": "^2.18.2",
         "ember-page-title": "^7.0.0",
@@ -94,7 +94,7 @@
         "webpack": "^5.74.0"
     },
     "peerDependencies": {
-        "ember-engines": "^0.8.23"
+        "ember-engines": "^0.9.0"
     },
     "engines": {
         "node": "14.* || >= 16"
