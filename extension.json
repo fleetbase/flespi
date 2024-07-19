@@ -1,6 +1,6 @@
 {
     "name": "Flespi",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "repository": "https://github.com/fleetbase/flespi",
     "license": "AGPL-3.0-or-later",
