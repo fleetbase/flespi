@@ -9,8 +9,8 @@ use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Flespi\FlespiEventHandler;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\Setting;
-use Grimzy\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -55,7 +55,7 @@ class StreamController extends Controller
             // $deviceTypeId = Utils::getFlespiEventProperty($event, 'device.type.id');
             $latitude  = Utils::getFlespiEventProperty($event, 'position.latitude');
             $longitude = Utils::getFlespiEventProperty($event, 'position.longitude');
-            $speed     =  Utils::getFlespiEventProperty($event, 'position.speed', '0');
+            $speed     = Utils::getFlespiEventProperty($event, 'position.speed', '0');
             $online    = Utils::getFlespiEventProperty($event, 'engine.ignition.status') === true ? 1 : 0;
             $heading   = Utils::getFlespiEventProperty($event, 'position.direction');
             $altitude  = Utils::getFlespiEventProperty($event, 'position.altitude');

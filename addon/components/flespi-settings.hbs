@@ -1,4 +1,4 @@
-<div class="space-y-4" {{increase-height-by 800}}>
+<div class="space-y-4">
     {{#if this.error}}
         <div class="rounded-lg px-4 py-3 flex items-center text-red-100 bg-red-700 border border-red-900">
             {{this.error}}
@@ -143,3 +143,4 @@
         <Button @type="primary" @size="lg" @icon="save" @text="Save Changes" @onClick={{this.save}} @disabled={{this.isLoading}} @isLoading={{this.isLoading}} />
     </EmberWormhole>
 </div>
+<Spacer @height="300px" />

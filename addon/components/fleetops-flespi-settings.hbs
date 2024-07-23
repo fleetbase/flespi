@@ -1,0 +1,147 @@
+<div class="space-y-4">
+    {{#if this.error}}
+        <div class="rounded-lg px-3 py-2 flex items-center text-red-100 bg-red-700 border border-red-500">
+            <FaIcon @icon="triangle-exclamation" @size="sm" class="mr-2" />
+            <div class="text-sm">{{humanize this.error}}</div>
+        </div>
+    {{/if}}
+    <ContentPanel @title="Flespi Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <InputGroup @name="Access Token" @helpText="Your Flespi API Access Token.">
+            {{! template-lint-disable require-input-label }}
+            <Input @value={{this.accessToken}} placeholder="Flespi Access Token" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
+        </InputGroup>
+        <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
+            {{! template-lint-disable require-input-label }}
+            <Input @value={{this.streamUrl}} placeholder="Set the primary stream URL" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
+        </InputGroup>
+    </ContentPanel>
+
+    <ContentPanel @title="Flespi Events Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <Button @text="Configure an event" @icon="plus" @onClick={{this.createEventConfig}} />
+        <div class="space-y-2 {{if this.eventSettings 'mt-4'}}">
+            {{#each this.eventSettings as |event index|}}
+                <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
+                    <div class="flex justify-end flex-1 mb-2">
+                        <Button @type="danger" @size="xs" @helpText="Remove event configuration" @icon="trash" @onClick={{fn this.removeEventConfig index}} />
+                    </div>
+                    <div class="grid grid-cols-5 gap-1 border border-gray-200 dark:border-gray-700 rounded-md px-4 py-1">
+                        <div class="col-span-5">
+                            <strong class="font-semibold">Matcher</strong>
+                        </div>
+                        <InputGroup @name="Select Property" @wrapperClass="col-span-2">
+                            <div class="fleetbase-power-select dark:text-white">
+                                <PowerSelect
+                                    @renderInPlace={{true}}
+                                    @searchEnabled={{true}}
+                                    @selected={{event.matcher.key}}
+                                    @onChange={{fn this.updateObjectProperty event "matcher.key"}}
+                                    @options={{this.eventProperties}}
+                                    @allowClear={{true}}
+                                    @triggerClass="form-select form-input"
+                                    @placeholder="Select property..."
+                                    as |prop|
+                                >
+                                    {{prop}}
+                                </PowerSelect>
+                            </div>
+                        </InputGroup>
+                        <div class="flex items-center justify-center">
+                            <span class="font-2xl font-bold">=</span>
+                        </div>
+                        <InputGroup @name="Value" @value={{event.matcher.value}} @wrapperClass="col-span-2" />
+                        <InputGroup @name="Severity" @wrapperClass="col-span-2">
+                            <Select
+                                @options={{this.eventSeverityOptions}}
+                                @value={{event.severity}}
+                                @onSelect={{fn this.updateObjectProperty event "severity"}}
+                                @placeholder="Select event severity"
+                                class="w-full"
+                            />
+                        </InputGroup>
+                    </div>
+                    <div class="col-span-5">
+                        <div class="flex justify-end flex-1 my-2">
+                            <Button @size="xs" @text="Add Alias" @icon="plus" @onClick={{fn this.addEventAlias event}} />
+                        </div>
+                        <div class="space-y-2">
+                            {{#each event.aliases as |alias|}}
+                                <div class="grid grid-cols-2 gap-2">
+                                    <InputGroup @name="Select Property">
+                                        <div class="fleetbase-power-select dark:text-white">
+                                            <PowerSelect
+                                                @renderInPlace={{true}}
+                                                @searchEnabled={{true}}
+                                                @selected={{alias.property}}
+                                                @onChange={{fn this.updateObjectProperty alias "property"}}
+                                                @options={{this.eventProperties}}
+                                                @allowClear={{true}}
+                                                @triggerClass="form-select form-input"
+                                                @placeholder="Select property..."
+                                                as |prop|
+                                            >
+                                                {{prop}}
+                                            </PowerSelect>
+                                        </div>
+                                    </InputGroup>
+                                    <div class="flex flex-row items-center">
+                                        <InputGroup @name="Alias Value" @value={{alias.value}} @wrapperClass="flex-1 mr-2" />
+                                        <Button @type="danger" @size="xs" @helpText="Remove event alias" @icon="trash" @onClick={{fn this.removeEventAlias event alias}} />
+                                    </div>
+                                </div>
+                            {{/each}}
+                        </div>
+                    </div>
+                </div>
+            {{else}}
+                <div class="flex items-center justify-center h-12">
+                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No events configured</h3>
+                </div>
+            {{/each}}
+        </div>
+    </ContentPanel>
+
+    <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <InputGroup @name="Event Config">
+            <TagInput
+                class="form-input"
+                @placeholder="Add the events you only want to receive"
+                @value={{this.filteredEvents}}
+                @allowSpacesInTags={{false}}
+                @tags={{this.filteredEvents}}
+                @addTag={{this.addEvent}}
+                @removeTagAtIndex={{this.removeEvent}}
+                as |event|
+            >
+                {{event}}
+            </TagInput>
+        </InputGroup>
+    </ContentPanel>
+    <ContentPanel @title="Flespi Device Commands" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+        <Button @text="Create a new command" @icon="plus" @onClick={{this.createDeviceCommand}} />
+        <div class="space-y-2 {{if this.deviceCommands 'mt-4'}}">
+            {{#each this.deviceCommands as |command index|}}
+                <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
+                    <div class="flex justify-end flex-1 mb-2">
+                        <Button @type="danger" @text="Remove command" @icon="trash" @onClick={{fn this.removeDeviceCommand index}} />
+                    </div>
+                    <InputGroup @name="Select Device">
+                        <FlespiDeviceSelect @onDeviceSelected={{fn this.setCommandDevice command}} class="w-full form-input form-select form-datalist" @value={{command.device}} />
+                    </InputGroup>
+                    <InputGroup @name="Command Name" @value={{command.name}} @disabled={{not command.device_id}} />
+                    <InputGroup @name="Command Payload" @value={{command.payload}} @disabled={{not command.device_id}} />
+                    <InputGroup @wrapperClass="mb-0" @disabled={{not command.device_id}}>
+                        <Checkbox @value={{command.wait_ack}} @label="Wait ACK" @onToggle={{fn (mut command.wait_ack)}} @disabled={{not command.device_id}} />
+                    </InputGroup>
+                </div>
+            {{else}}
+                <div class="flex items-center justify-center h-12">
+                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No commands configured</h3>
+                </div>
+            {{/each}}
+        </div>
+    </ContentPanel>
+    <EmberWormhole @to="next-view-section-subheader-actions">
+        <Button @type="primary" @icon="save" @text="Save Changes" @onClick={{perform this.save}} @disabled={{this.getFlespiOptions.isRunning}} @isLoading={{this.save.isRunning}} />
+    </EmberWormhole>
+</div>
+<Spacer @height="300px" />

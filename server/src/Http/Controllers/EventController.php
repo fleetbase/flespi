@@ -22,7 +22,7 @@ class EventController extends FleetOpsController
     /**
      * Retrieves a paginated list of all vehicle device events.
      *
-     * @param \Illuminate\Http\Request $request the incoming HTTP request
+     * @param Request $request the incoming HTTP request
      *
      * @return \Illuminate\Http\Response a paginated list of vehicle device events
      */
@@ -201,8 +201,18 @@ class EventController extends FleetOpsController
      */
     public function getAllEventProperties()
     {
-        $query   = 'SELECT DISTINCT JSON_UNQUOTE(JSON_KEYS(payload)) AS `key` FROM vehicle_device_events';
-        $results = DB::select($query);
+        $companyUuid = session('company');
+        if (!$companyUuid) {
+            return response()->error('No company context provided');
+        }
+
+        $query = 'SELECT DISTINCT JSON_UNQUOTE(JSON_KEYS(e.payload)) AS `key`
+              FROM vehicle_device_events e
+              INNER JOIN vehicle_devices d ON e.vehicle_device_uuid = d.uuid
+              INNER JOIN vehicles v ON d.vehicle_uuid = v.uuid
+              WHERE v.company_uuid = :companyUuid';
+
+        $results = DB::select($query, ['companyUuid' => $companyUuid]);
 
         $allKeys = [];
         foreach ($results as $result) {

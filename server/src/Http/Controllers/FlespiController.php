@@ -9,6 +9,11 @@ use Illuminate\Http\Request;
 
 class FlespiController extends Controller
 {
+    /**
+     * Provides a welcome message along with the API version for the Flespi Integration API.
+     *
+     * @return \Illuminate\Http\JsonResponse returns a JSON response containing the welcome message and API version
+     */
     public function welcome()
     {
         return response()->json(
@@ -19,6 +24,13 @@ class FlespiController extends Controller
         );
     }
 
+    /**
+     * Retrieves various settings related to the Flespi integration including access token, stream URL, event settings,
+     * filtered events, and device commands. It attempts to fetch these settings from a company-specific context.
+     *
+     * @return \Illuminate\Http\JsonResponse returns a JSON response containing all relevant Flespi settings and any error
+     *                                       message if an exception was caught during the stream retrieval
+     */
     public function getSettings()
     {
         $streamUrl  = null;
@@ -26,7 +38,7 @@ class FlespiController extends Controller
         $stream     = null;
 
         // get flespi access token
-        $accessToken = Setting::lookup('flespi.access_token');
+        $accessToken = Setting::lookupCompany('flespi.access_token');
 
         if ($accessToken) {
             try {
@@ -39,13 +51,13 @@ class FlespiController extends Controller
         $streamUrl = data_get($stream, 'configuration.uri');
 
         // get events settings
-        $eventSettings = Setting::lookup('flespi.event_settings', []);
+        $eventSettings = Setting::lookupCompany('flespi.event_settings', []);
 
         // get filtered events settings
-        $filteredEvents = Setting::lookup('flespi.filtered_events', []);
+        $filteredEvents = Setting::lookupCompany('flespi.filtered_events', []);
 
         // get event devices
-        $deviceCommands = Setting::lookup('flespi.device_commands', []);
+        $deviceCommands = Setting::lookupCompany('flespi.device_commands', []);
 
         return response()->json([
             'accessToken'    => $accessToken,
@@ -58,6 +70,15 @@ class FlespiController extends Controller
         ]);
     }
 
+    /**
+     * Saves various Flespi settings such as stream URL, access token, event settings, filtered events,
+     * and device commands. All settings are saved in a company-specific context and are derived from
+     * the request input.
+     *
+     * @param Request $request the incoming request containing all the settings to be saved
+     *
+     * @return \Illuminate\Http\JsonResponse returns a JSON response containing the newly updated settings
+     */
     public function saveSettings(Request $request)
     {
         $streamUrl         = $request->input('streamUrl');
@@ -65,7 +86,14 @@ class FlespiController extends Controller
         $eventSettings     = $request->array('eventSettings');
         $deviceCommands    = $request->array('deviceCommands');
         $filteredEvents    = $request->array('filteredEvents');
-        $primaryStream     = Stream::getPrimaryStream();
+        $primaryStream     = null;
+        $error             = null;
+
+        try {
+            $primaryStream = Stream::getPrimaryStream();
+        } catch (\Exception $e) {
+            $error = $e->getMessage();
+        }
 
         if ($primaryStream) {
             $primaryStream->update([
@@ -76,16 +104,16 @@ class FlespiController extends Controller
         }
 
         // Save access token
-        Setting::configure('flespi.access_token', $accessToken);
+        Setting::configureCompany('flespi.access_token', $accessToken);
 
         // save event settings
-        Setting::configure('flespi.event_settings', $eventSettings);
+        Setting::configureCompany('flespi.event_settings', $eventSettings);
 
         // save filtered events settings
-        Setting::configure('flespi.filtered_events', $filteredEvents);
+        Setting::configureCompany('flespi.filtered_events', $filteredEvents);
 
         // save events devices
-        Setting::configure('flespi.device_commands', $deviceCommands);
+        Setting::configureCompany('flespi.device_commands', $deviceCommands);
 
         return response()->json([
             'accessToken'      => $accessToken,
@@ -94,6 +122,7 @@ class FlespiController extends Controller
             'eventSettings'    => $eventSettings,
             'filteredEvents'   => $filteredEvents,
             'deviceCommands'   => $deviceCommands,
+            'error'            => $error,
         ]);
     }
 }

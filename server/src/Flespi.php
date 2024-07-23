@@ -200,7 +200,7 @@ class Flespi
      *
      * @throws \Exception if the HTTP request fails
      */
-    private function request(string $method, string $endpoint = null, array $data = [])
+    private function request(string $method, ?string $endpoint = null, array $data = [])
     {
         $url = $this->baseUrl;
 

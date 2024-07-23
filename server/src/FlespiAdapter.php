@@ -38,7 +38,7 @@ class FlespiAdapter extends Flespi
      *
      * @return string the complete endpoint URL
      */
-    public function endpoint(string $segments = null)
+    public function endpoint(?string $segments = null)
     {
         return $segments ? $this->endpoint . '/' . $segments : $this->endpoint;
     }
