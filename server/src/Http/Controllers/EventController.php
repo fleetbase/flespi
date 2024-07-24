@@ -45,7 +45,7 @@ class EventController extends FleetOpsController
         }
 
         // get events config
-        $eventSettings = Setting::lookup('flespi.event_settings', []);
+        $eventSettings = Setting::lookupCompany('flespi.event_settings', []);
 
         /** @var \Illuminate\Pagination\LengthAwarePaginator $paginatedEvents */
         $paginatedEvents = VehicleDeviceEvent::where(

@@ -2,54 +2,35 @@ import Component from '@glimmer/component';
 import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
-import { guidFor } from '@ember/object/internals';
+import { task } from 'ember-concurrency';
 
-export default class FespiDeviceSelectComponent extends Component {
+export default class FlespiDeviceSelectComponent extends Component {
     @service universe;
     @service fetch;
+    @service notifications;
     @tracked devices = [];
     @tracked selected;
-    @tracked isLoading = true;
-    @tracked value;
-    @tracked id = guidFor(this);
 
-    constructor() {
+    get flespi() {
+        return this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi', { inject: { fetch: this.fetch } });
+    }
+
+    constructor(owner, { value }) {
         super(...arguments);
-        this.injectFlespiService();
-        this.setupComponent();
+        this.selected = value;
+        this.getDevices.perform();
     }
 
-    injectFlespiService() {
-        this.flespi = this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi');
-    }
-
-    @action async setupComponent() {
-        this.devices = await this.flespi.getAllDevices();
-
-        if (this.args.value) {
-            this.selected = this.findDevice(this.args.value);
-        }
-
-        this.isLoading = false;
-    }
-
-    @action changed(value) {
-        const device = this.findDevice(value);
-
-        if (device) {
-            this.selectDevice(device);
+    @task *getDevices() {
+        try {
+            this.devices = yield this.flespi.getAllDevices();
+        } catch (error) {
+            this.notifications.serverError(error);
         }
     }
 
-    @action listenForInputChanges(element) {
-        setInterval(() => {
-            const { value } = element;
-
-            if (this.value !== value) {
-                this.value = value;
-                this.changed(value);
-            }
-        }, 100);
+    @action updateValue(el, [value]) {
+        this.selected = this.findDevice(value);
     }
 
     @action selectDevice(device) {
@@ -60,7 +41,7 @@ export default class FespiDeviceSelectComponent extends Component {
         }
     }
 
-    @action findDevice(deviceId) {
+    findDevice(deviceId) {
         return this.devices.find(({ id }) => {
             if (typeof deviceId === 'string' || typeof deviceId === 'number') {
                 return id === deviceId;

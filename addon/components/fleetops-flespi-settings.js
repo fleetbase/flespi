@@ -2,13 +2,17 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, set, setProperties } from '@ember/object';
+import { getOwner } from '@ember/application';
 import { task } from 'ember-concurrency';
+import FlespiDeviceSelectComponent from './flespi-device-select';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 
 export default class FleetopsFlespiSettingsComponent extends Component {
     @service fetch;
     @service notifications;
+    @service universe;
     @tracked streamUrl;
+    @tracked streamName;
     @tracked accessToken;
     @tracked error;
     @tracked eventSettings = [];
@@ -19,8 +23,14 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     constructor() {
         super(...arguments);
+        this._registerDeviceSelectComponent();
         this.getFlespiOptions.perform();
         this.getFlespiEventProperties.perform();
+    }
+
+    _registerDeviceSelectComponent() {
+        const owner = getOwner(this);
+        this.universe.registerComponentToEngineInstance(owner, FlespiDeviceSelectComponent);
     }
 
     @task *getFlespiEventProperties() {
@@ -33,9 +43,10 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     @task *getFlespiOptions() {
         try {
-            const { accessToken, streamUrl, eventSettings, deviceCommands, filteredEvents, error } = yield this.fetch.get('settings', {}, { namespace: 'flespi/int/v1' });
+            const { accessToken, streamUrl, streamName, eventSettings, deviceCommands, filteredEvents, error } = yield this.fetch.get('settings', {}, { namespace: 'flespi/int/v1' });
             this.accessToken = accessToken;
             this.streamUrl = streamUrl;
+            this.streamName = streamName;
             this.eventSettings = eventSettings;
             this.filteredEvents = filteredEvents;
             this.deviceCommands = deviceCommands;
@@ -47,13 +58,21 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     @task *save() {
         try {
-            const { accessToken, streamUrl, eventSettings, filteredEvents, deviceCommands, error } = yield this.fetch.post(
+            const { accessToken, streamUrl, streamName, eventSettings, filteredEvents, deviceCommands, error } = yield this.fetch.post(
                 'settings',
-                { accessToken: this.accessToken, streamUrl: this.streamUrl, eventSettings: this.eventSettings, filteredEvents: this.filteredEvents, deviceCommands: this.deviceCommands },
+                {
+                    accessToken: this.accessToken,
+                    streamUrl: this.streamUrl,
+                    streamName: this.streamName,
+                    eventSettings: this.eventSettings,
+                    filteredEvents: this.filteredEvents,
+                    deviceCommands: this.deviceCommands,
+                },
                 { namespace: 'flespi/int/v1' }
             );
             this.accessToken = accessToken;
             this.streamUrl = streamUrl;
+            this.streamName = streamName;
             this.eventSettings = eventSettings;
             this.filteredEvents = filteredEvents;
             this.deviceCommands = deviceCommands;

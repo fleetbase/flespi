@@ -4,6 +4,8 @@ namespace Fleetbase\Flespi\Adapters;
 
 use Fleetbase\Flespi\Flespi;
 use Fleetbase\Flespi\FlespiAdapter;
+use Fleetbase\Flespi\Support\Utils;
+use Fleetbase\Models\Setting;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -79,18 +81,19 @@ class Stream extends FlespiAdapter
     public static function getPrimaryStream(): ?\Fleetbase\Flespi\Resources\Stream
     {
         // get all streams
-        $all = static::all();
+        $all        = static::all();
+        $streamName = Setting::lookupCompany('flespi.primary_stream', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
 
         // attempt to find primary steam
-        $stream = $all->first(function ($stream) {
-            return $stream->name === config('flespi.primary_stream', Stream::PRIMARY_STREAM);
+        $stream = $all->first(function ($stream) use ($streamName) {
+            return $stream->name === $streamName;
         });
 
         // fallback to current server stream if primary not setup
         if (!$stream) {
             $stream = $all->first(function ($stream) {
                 $streamUri = data_get($stream, 'configuration.uri');
-                $serverUri = config('flespi.webhook_url', url());
+                $serverUri = config('flespi.webhook_url', Utils::apiUrl('flespi/int/v1/streams/receiver'));
 
                 return Str::contains($streamUri, $serverUri);
             });
@@ -241,7 +244,8 @@ class Stream extends FlespiAdapter
      */
     public static function assignDevice(string $deviceId)
     {
-        $stream = static::getPrimaryStream();
+        $stream     = static::getPrimaryStream();
+        $streamName = Setting::lookupCompany('flespi.primary_stream', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
 
         // If primary stream found assign the device
         if ($stream) {
@@ -265,10 +269,10 @@ class Stream extends FlespiAdapter
         try {
             $stream = static::create([
                 'configuration' => [
-                    'uri' => Flespi::webhookUrl('flespi/int/v1/devices/update-data'),
+                    'uri' => Flespi::webhookUrl(),
                 ],
                 'protocol_id' => 7,
-                'name'        => config('flespi.primary_stream', Stream::PRIMARY_STREAM),
+                'name'        => $streamName,
             ]);
         } catch (\Exception $e) {
             // If there is an exception when creating the primary stream

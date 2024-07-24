@@ -50,7 +50,7 @@ class Flespi
      */
     public function __construct(array $options = [])
     {
-        $accessToken = Setting::lookup('flespi.access_token');
+        $accessToken = Setting::lookupCompany('flespi.access_token');
         if (!$accessToken) {
             $accessToken = data_get($options, 'access_token', config('flespi.access_token'));
         }
@@ -311,7 +311,7 @@ class Flespi
      *
      * @return string the complete webhook URL
      */
-    public static function webhookUrl(string $uri, array $params = []): string
+    public static function webhookUrl(string $uri = '', array $params = []): string
     {
         $baseUri = config('flespi.webhook_url');
 

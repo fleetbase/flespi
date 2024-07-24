@@ -10,6 +10,10 @@
             {{! template-lint-disable require-input-label }}
             <Input @value={{this.accessToken}} placeholder="Flespi Access Token" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
         </InputGroup>
+        <InputGroup @name="Primary Stream Name" @helpText="Set the name of the stream you have configured in Flespi.">
+            {{! template-lint-disable require-input-label }}
+            <Input @value={{this.streamName}} placeholder="Your Flespi stream Name" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
+        </InputGroup>
         <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
             {{! template-lint-disable require-input-label }}
             <Input @value={{this.streamUrl}} placeholder="Set the primary stream URL" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />

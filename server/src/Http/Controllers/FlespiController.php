@@ -3,6 +3,7 @@
 namespace Fleetbase\Flespi\Http\Controllers;
 
 use Fleetbase\Flespi\Adapters\Stream;
+use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class FlespiController extends Controller
      */
     public function getSettings()
     {
-        $streamUrl  = null;
+        $streamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
         $error      = null;
         $stream     = null;
 
@@ -43,12 +44,15 @@ class FlespiController extends Controller
         if ($accessToken) {
             try {
                 $stream = Stream::getPrimaryStream();
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
                 $error = $e->getMessage();
             }
         }
 
-        $streamUrl = data_get($stream, 'configuration.uri');
+        $streamUrl = data_get($stream, 'configuration.uri', $streamUrl);
+
+        // Get stream name
+        $streamName = Setting::lookupCompany('flespi.primary_stream', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
 
         // get events settings
         $eventSettings = Setting::lookupCompany('flespi.event_settings', []);
@@ -60,13 +64,14 @@ class FlespiController extends Controller
         $deviceCommands = Setting::lookupCompany('flespi.device_commands', []);
 
         return response()->json([
-            'accessToken'    => $accessToken,
-            'streamUrl'      => $streamUrl,
-            'stream'         => $stream,
-            'eventSettings'  => $eventSettings,
-            'filteredEvents' => $filteredEvents,
-            'deviceCommands' => $deviceCommands,
-            'error'          => $error,
+            'accessToken'     => $accessToken,
+            'streamName'      => $streamName,
+            'streamUrl'       => $streamUrl,
+            'stream'          => $stream,
+            'eventSettings'   => $eventSettings,
+            'filteredEvents'  => $filteredEvents,
+            'deviceCommands'  => $deviceCommands,
+            'error'           => $error,
         ]);
     }
 
@@ -81,7 +86,9 @@ class FlespiController extends Controller
      */
     public function saveSettings(Request $request)
     {
-        $streamUrl         = $request->input('streamUrl');
+        $defaultStreamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
+        $streamUrl         = $request->input('streamUrl', $defaultStreamUrl);
+        $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
         $accessToken       = $request->input('accessToken');
         $eventSettings     = $request->array('eventSettings');
         $deviceCommands    = $request->array('deviceCommands');
@@ -91,7 +98,7 @@ class FlespiController extends Controller
 
         try {
             $primaryStream = Stream::getPrimaryStream();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $error = $e->getMessage();
         }
 
@@ -102,6 +109,9 @@ class FlespiController extends Controller
                 ],
             ]);
         }
+
+        // Save stream name
+        Setting::configureCompany('flespi.primary_stream', $streamName);
 
         // Save access token
         Setting::configureCompany('flespi.access_token', $accessToken);
@@ -117,6 +127,7 @@ class FlespiController extends Controller
 
         return response()->json([
             'accessToken'      => $accessToken,
+            'streamName'       => $streamName,
             'streamUrl'        => $streamUrl,
             'stream'           => $primaryStream,
             'eventSettings'    => $eventSettings,
