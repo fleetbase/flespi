@@ -96,6 +96,13 @@ class FlespiController extends Controller
         $primaryStream     = null;
         $error             = null;
 
+        // Save stream name
+        Setting::configureCompany('flespi.primary_stream', $streamName);
+
+        // Save access token
+        Setting::configureCompany('flespi.access_token', $accessToken);
+
+        // Update steam data
         try {
             $primaryStream = Stream::getPrimaryStream();
         } catch (\Throwable $e) {
@@ -109,12 +116,6 @@ class FlespiController extends Controller
                 ],
             ]);
         }
-
-        // Save stream name
-        Setting::configureCompany('flespi.primary_stream', $streamName);
-
-        // Save access token
-        Setting::configureCompany('flespi.access_token', $accessToken);
 
         // save event settings
         Setting::configureCompany('flespi.event_settings', $eventSettings);
