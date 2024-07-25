@@ -17,6 +17,7 @@
         <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
             {{! template-lint-disable require-input-label }}
             <Input @value={{this.streamUrl}} placeholder="Set the primary stream URL" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
+            <Button @size="xs" @text="Reset Stream URL" @icon="arrows-rotate" @onClick={{perform this.resetPrimaryStreamUrl}} @isLoading={{this.resetPrimaryStreamUrl.isRunning}} @wrapperClass="mt-2" />
         </InputGroup>
     </ContentPanel>
 

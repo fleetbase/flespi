@@ -3,17 +3,18 @@ import { inject as service } from '@ember/service';
 import { tracked } from '@glimmer/tracking';
 import { action } from '@ember/object';
 import { task } from 'ember-concurrency';
+import engineService from '@fleetbase/ember-core/decorators/engine-service';
 
 export default class FlespiDeviceSelectComponent extends Component {
+    @engineService('@fleetbase/flespi-engine') flespi;
     @service universe;
     @service fetch;
     @service notifications;
+    @service hostRouter;
+    @service modalsManager;
+    @service store;
     @tracked devices = [];
     @tracked selected;
-
-    get flespi() {
-        return this.universe.getServiceFromEngine('@fleetbase/flespi-engine', 'flespi', { inject: { fetch: this.fetch } });
-    }
 
     constructor(owner, { value }) {
         super(...arguments);

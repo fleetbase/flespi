@@ -83,6 +83,25 @@ export default class FleetopsFlespiSettingsComponent extends Component {
         }
     }
 
+    @task *resetPrimaryStreamUrl() {
+        try {
+            const { streamUrl, error } = yield this.fetch.post(
+                'reset-primary-stream-url',
+                {
+                    accessToken: this.accessToken,
+                    streamUrl: this.streamUrl,
+                    streamName: this.streamName,
+                },
+                { namespace: 'flespi/int/v1' }
+            );
+            this.streamUrl = streamUrl;
+            this.error = error;
+            this.notifications.success('Flespi primary stream webhook URL reset.');
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
     @action createEventConfig() {
         const eventConfig = { matcher: { key: null, comparator: '=', value: null }, severity: null, aliases: [] };
         this.eventSettings.pushObject(eventConfig);

@@ -137,4 +137,69 @@ class FlespiController extends Controller
             'error'            => $error,
         ]);
     }
+
+    /**
+     * Resets the primary stream URL to a default API endpoint and updates the stream configuration.
+     *
+     * This function handles the request to reset the primary streaming service URL and update the related settings in the application.
+     * It reads the stream name and access token from the incoming request, updates these values in the application settings, and attempts
+     * to update the stream configuration to the default URL. If successful, it returns the new stream URL in the response.
+     *
+     * @param Request $request the incoming request instance containing the streamName and accessToken
+     *
+     * @return \Illuminate\Http\JsonResponse returns a JSON response containing the updated stream URL
+     *
+     * @throws \Throwable throws an exception if there is an error fetching the primary stream details
+     *
+     * @example
+     * POST /reset-primary-stream
+     * Body:
+     * {
+     *     "streamName": "NewStreamName",
+     *     "accessToken": "access_token_here"
+     * }
+     *
+     * Success Response:
+     * {
+     *     "streamUrl": "https://api.fleetbase.io/flespi/int/v1/streams/receiver"
+     * }
+     *
+     * @remarks
+     * The function uses default values from configuration if no stream name is provided in the request.
+     * It expects the 'streamName' to be configurable via 'flespi.primary_stream' and 'accessToken' via 'flespi.access_token'.
+     * Both settings are updated regardless of whether the actual stream configuration is successfully updated.
+     */
+    public function resetPrimaryStreamUrl(Request $request)
+    {
+        $defaultStreamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
+        $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
+        $accessToken       = $request->input('accessToken');
+        $error             = null;
+
+        // Save stream name
+        Setting::configureCompany('flespi.primary_stream', $streamName);
+
+        // Save access token
+        Setting::configureCompany('flespi.access_token', $accessToken);
+
+        // Update steam data
+        try {
+            $primaryStream = Stream::getPrimaryStream();
+        } catch (\Throwable $e) {
+            $error = $e->getMessage();
+        }
+
+        if ($primaryStream) {
+            $primaryStream->update([
+                'configuration' => [
+                    'uri' => $defaultStreamUrl,
+                ],
+            ]);
+        }
+
+        return response()->json([
+            'streamUrl' => $defaultStreamUrl,
+            'error'     => $error,
+        ]);
+    }
 }
