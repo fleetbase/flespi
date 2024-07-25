@@ -2,39 +2,24 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, get } from '@ember/object';
-import injectEngineService from '@fleetbase/ember-core/utils/inject-engine-service';
+import engineService from '@fleetbase/ember-core/decorators/engine-service';
 import getDeviceLocations from '../utils/get-device-locations';
 import setupFlespiDevice from '../utils/setup-flespi-device';
 
 export default class FlespiDeviceManagementComponent extends Component {
+    @engineService('@fleetbase/flespi-engine') flespi;
     @service store;
     @service modalsManager;
     @service notifications;
     @service fetch;
     @service hostRouter;
-    @service flespi;
     @service universe;
     @tracked devices = [];
     @tracked deviceLocations = getDeviceLocations();
 
     constructor() {
         super(...arguments);
-        // there is a bug in this utility which breaks service injection
-        // temporary hack fix it to override services from this component
-        injectEngineService(this, '@fleetbase/flespi-engine', 'flespi');
-        this.injectServicesToFlespiService();
         this.loadDevicesForVehicle();
-    }
-
-    injectServicesToFlespiService() {
-        if (this.flespi) {
-            this.flespi.store = this.store;
-            this.flespi.fetch = this.fetch;
-            this.flespi.hostRouter = this.hostRouter;
-            this.flespi.modalsManager = this.modalsManager;
-            this.flespi.notifications = this.notifications;
-            this.flespi.universe = this.universe;
-        }
     }
 
     loadDevicesForVehicle() {

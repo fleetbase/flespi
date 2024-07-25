@@ -1,6 +1,5 @@
-<div class="fleetbase-power-select {{@wrapperClass}}">
-    <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{this.selected}} @searchField="name" @options={{this.devices}} @onChange={{this.selectDevice}} @triggerClass="form-select form-input {{@triggerClass}}" @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}} @placeholder={{or @placeholder "Select device..."}} @disabled={{this.isLoading}} ...attributes as |device|>
+<div class="fleetbase-power-select {{@wrapperClass}}" {{did-update this.updateValue @value}}>
+    <PowerSelect @renderInPlace={{true}} @searchEnabled={{true}} @selected={{this.selected}} @searchField="name" @options={{this.devices}} @onChange={{this.selectDevice}} @triggerClass="form-select form-input {{@triggerClass}}" @dropdownClass={{or @dropdownClass "ember-model-select__dropdown"}} @placeholder={{or @placeholder "Select device..."}} @disabled={{this.getDevices.isRunning}} ...attributes as |device|>
         <span>{{device.name}} [{{device.id}}]</span>
     </PowerSelect>
-    <Input @type="hidden" class="hidden" @value={{@value}} aria-label="Device Value" data-device={{@value}} {{did-insert this.listenForInputChanges}} />
 </div>

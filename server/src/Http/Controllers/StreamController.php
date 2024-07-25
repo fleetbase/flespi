@@ -9,8 +9,8 @@ use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Flespi\FlespiEventHandler;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
+use Fleetbase\LaravelMysqlSpatial\Types\Point;
 use Fleetbase\Models\Setting;
-use Grimzy\LaravelMysqlSpatial\Types\Point;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -32,9 +32,6 @@ class StreamController extends Controller
         // Get incoming stream events
         $events = $request->all();
 
-        // Get the flespi filtered events
-        $filteredEvents = Setting::lookup('flespi.filtered_events', []);
-
         // Iterate stream events
         foreach ($events as $event) {
             // get the device id the event is for
@@ -46,6 +43,20 @@ class StreamController extends Controller
                 continue;
             }
 
+            // Get first record of the vehicle device in the system
+            $vehicleDevice = VehicleDevice::where('device_id', $deviceId)->with(['vehicle'])->first();
+
+            // Get company uuid
+            $companyId = data_get($vehicleDevice, 'vehicle.company_uuid');
+            if ($companyId) {
+                session(['company' => $companyId]);
+            } else {
+                continue;
+            }
+
+            // Get filtered events
+            $filteredEvents = Setting::lookupCompany('flespi.filtered_events', []);
+
             // If this event is not included in the filtered events then don't log it
             if (!empty($filteredEvents) && !in_array($code, $filteredEvents)) {
                 continue;
@@ -55,7 +66,7 @@ class StreamController extends Controller
             // $deviceTypeId = Utils::getFlespiEventProperty($event, 'device.type.id');
             $latitude  = Utils::getFlespiEventProperty($event, 'position.latitude');
             $longitude = Utils::getFlespiEventProperty($event, 'position.longitude');
-            $speed     =  Utils::getFlespiEventProperty($event, 'position.speed', '0');
+            $speed     = Utils::getFlespiEventProperty($event, 'position.speed', '0');
             $online    = Utils::getFlespiEventProperty($event, 'engine.ignition.status') === true ? 1 : 0;
             $heading   = Utils::getFlespiEventProperty($event, 'position.direction');
             $altitude  = Utils::getFlespiEventProperty($event, 'position.altitude');

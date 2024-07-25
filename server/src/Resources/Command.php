@@ -7,7 +7,7 @@ use Fleetbase\Flespi\FlespiResource;
 use Fleetbase\Support\Utils;
 
 /**
- * @property \Fleetbase\Flespi\FlespiAdapter $adapter
+ * @property FlespiAdapter $adapter
  */
 class Command extends FlespiResource
 {

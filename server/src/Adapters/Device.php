@@ -138,7 +138,7 @@ class Device extends FlespiAdapter
         // resolve into command resources
         if (is_array($commands)) {
             return collect($commands)->map(function ($command) {
-                return new \Fleetbase\Flespi\Resources\Command(new \Fleetbase\Flespi\FlespiAdapter(), $command);
+                return new \Fleetbase\Flespi\Resources\Command(new FlespiAdapter(), $command);
             });
         }
 

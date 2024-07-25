@@ -26,12 +26,13 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
         $router->prefix(config('flespi.api.routing.internal_prefix', 'int'))->group(
             function ($router) {
                 $router->group(
-                    ['prefix' => 'v1'],
+                    ['prefix' => 'v1', 'middleware' => [Spatie\ResponseCache\Middlewares\DoNotCacheResponse::class]],
                     function ($router) {
                         $router->get('/', 'FlespiController@welcome');
                         $router->group(['middleware' => ['fleetbase.protected']], function ($router) {
                             $router->get('settings', 'FlespiController@getSettings');
                             $router->post('settings', 'FlespiController@saveSettings');
+                            $router->post('reset-primary-stream-url', 'FlespiController@resetPrimaryStreamUrl');
                         });
                         $router->group(
                             ['prefix' => 'devices', 'middleware' => ['fleetbase.protected']],

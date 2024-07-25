@@ -110,8 +110,8 @@ class FlespiEventHandler
     /**
      * Handles an incoming event.
      *
-     * @param array                                    $event  the event data
-     * @param \Fleetbase\FleetOps\Models\VehicleDevice $device the device related to the event
+     * @param array         $event  the event data
+     * @param VehicleDevice $device the device related to the event
      */
     public static function handle(array $event, VehicleDevice $device): void
     {
@@ -130,7 +130,7 @@ class FlespiEventHandler
                 }
 
                 if ($shouldTriggerEvent) {
-                    NotificationRegistry::notifyUsingDefinitionName(\Fleetbase\Flespi\Notifications\FlespiEventNotification::class, $notificationName, $device, $eventName, $message);
+                    NotificationRegistry::notifyUsingDefinitionName(Notifications\FlespiEventNotification::class, $notificationName, $device, $eventName, $message);
                 }
             }
         }
@@ -142,7 +142,7 @@ class FlespiEventHandler
     public static function registerEventsAsNotifications(): void
     {
         foreach (static::$events as $eventDefinition) {
-            NotificationRegistry::register(\Fleetbase\Flespi\Notifications\FlespiEventNotification::class, $eventDefinition);
+            NotificationRegistry::register(Notifications\FlespiEventNotification::class, $eventDefinition);
         }
     }
 }

@@ -114,30 +114,30 @@ class FlespiIntegration
      */
     public static function createOrAssignDeviceToStream($deviceId)
     {
-        $base_url       = config('flespi.base_url');
-        $server_api_url = url('/flespi/int/v1/devices/update-data');
+        $baseUrl       = config('flespi.base_url');
+        $streamUrl     = Utils::apiUrl('flespi/int/v1/streams/receiver');
 
         // Define data for creating a new stream
         $dataRequest = [
             'configuration' => [
-                'uri' => $server_api_url,
+                'uri' => $streamUrl,
             ],
             'protocol_id' => 7,
             'name'        => 'Fleetbase webhook',
         ];
 
-        $fetchAllStream = self::getClient()->get($base_url . '/gw/streams/all');
+        $fetchAllStream = self::getClient()->get($baseUrl . '/gw/streams/all');
         $responseArray  = json_decode($fetchAllStream, true);
 
         $allStreams = isset($responseArray['result']) && is_array($responseArray['result']) ? $responseArray['result'] : [];
 
         // Filter streams that contain the server API URL
-        $filteredStreams = array_filter($allStreams, function ($stream) use ($server_api_url) {
-            return strpos($stream['configuration']['uri'], $server_api_url) !== false;
+        $filteredStreams = array_filter($allStreams, function ($stream) use ($streamUrl) {
+            return strpos($stream['configuration']['uri'], $streamUrl) !== false;
         });
 
         if (count($filteredStreams) > 0) {
-            $allStreamOfDevice     = self::getClient()->get("$base_url/gw/streams/all/devices/$deviceId");
+            $allStreamOfDevice     = self::getClient()->get("$baseUrl/gw/streams/all/devices/$deviceId");
             $responseArrayOfDevice = json_decode($allStreamOfDevice, true);
             $deviceStreams         = isset($responseArrayOfDevice['result']) && is_array($responseArrayOfDevice['result']) ? $responseArrayOfDevice['result'] : [];
 
@@ -152,10 +152,10 @@ class FlespiIntegration
             if ($checkStreamId === null || empty($deviceStreams)) {
                 $streamId = $filteredStreams[0]['id'];
 
-                return self::createStreamForDevice($base_url, $streamId, $deviceId);
+                return self::createStreamForDevice($baseUrl, $streamId, $deviceId);
             }
         } else {
-            $responseNewStream = self::getClient()->post($base_url . '/gw/streams', [$dataRequest]);
+            $responseNewStream = self::getClient()->post($baseUrl . '/gw/streams', [$dataRequest]);
 
             $deviceStreams = json_decode($responseNewStream, true);
 
@@ -163,7 +163,7 @@ class FlespiIntegration
                 // If a new stream is created, assign it to the device
                 $streamId = $deviceStreams['result'][0]['id'];
 
-                return self::createStreamForDevice($base_url, $streamId, $deviceId);
+                return self::createStreamForDevice($baseUrl, $streamId, $deviceId);
             }
         }
     }

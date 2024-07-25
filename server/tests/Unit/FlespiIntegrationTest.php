@@ -9,10 +9,10 @@ class FlespiIntegrationTest extends TestCase
 {
     public function testService()
     {
-        FlespiIntegration::$base_url     = 'test';
-        FlespiIntegration::$access_token = '123';
+        FlespiIntegration::$baseUrl     = 'test';
+        FlespiIntegration::$accessToken = '123';
 
-        $this->assertEquals(FlespiIntegration::$base_url, 'test');
-        $this->assertEquals(FlespiIntegration::$access_token, '123');
+        $this->assertEquals(FlespiIntegration::$baseUrl, 'test');
+        $this->assertEquals(FlespiIntegration::$accessToken, '123');
     }
 }
