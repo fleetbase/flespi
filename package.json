@@ -1,6 +1,6 @@
 {
     "name": "@fleetbase/flespi-engine",
-    "version": "0.1.12",
+    "version": "0.1.13",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "keywords": [
         "fleetbase-extension",
@@ -38,12 +38,14 @@
         "publish:github": "npm config set '@fleetbase:registry' https://npm.pkg.github.com/ && npm publish --access restricted"
     },
     "dependencies": {
-        "@fleetbase/ember-core": "^0.2.14",
-        "@fleetbase/ember-ui": "^0.2.19",
-        "@fleetbase/fleetops-data": "^0.1.17",
+        "@fleetbase/ember-core": "^0.2.19",
+        "@fleetbase/ember-ui": "^0.2.32",
+        "@fleetbase/fleetops-data": "^0.1.18",
         "@fortawesome/ember-fontawesome": "^2.0.0",
         "@fortawesome/fontawesome-svg-core": "6.4.0",
         "@fortawesome/free-solid-svg-icons": "6.4.0",
+        "@fortawesome/free-brands-svg-icons": "6.4.0",
+        "ember-auto-import": "^2.4.7",
         "ember-cli-babel": "^8.2.0",
         "ember-cli-htmlbars": "^6.3.0",
         "ember-intl": "6.3.2",
@@ -59,7 +61,6 @@
         "babel-eslint": "^10.1.0",
         "broccoli-asset-rev": "^3.0.0",
         "broccoli-funnel": "^3.0.8",
-        "ember-auto-import": "^2.4.2",
         "ember-cli": "~5.4.1",
         "ember-cli-dependency-checker": "^3.3.2",
         "ember-cli-inject-live-reload": "^2.1.0",

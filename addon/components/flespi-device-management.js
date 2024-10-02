@@ -7,7 +7,10 @@ import getDeviceLocations from '../utils/get-device-locations';
 import setupFlespiDevice from '../utils/setup-flespi-device';
 
 export default class FlespiDeviceManagementComponent extends Component {
-    @engineService('@fleetbase/flespi-engine') flespi;
+    @engineService('@fleetbase/flespi-engine', {
+        inject: ['modalsManager', 'fetch', 'store', 'notifications', 'hostRouter', 'universe'],
+    })
+    flespi;
     @service store;
     @service modalsManager;
     @service notifications;

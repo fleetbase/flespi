@@ -27,7 +27,7 @@ export default class FlespiEngine extends Engine {
             component: FleetopsFlespiSettingsComponent,
             registerComponentToEngine: FLEETOPS_ENGINE_NAME,
             icon: 'gear',
-            slug: 'settings',
+            slug: 'flespi',
             section: 'settings',
         });
 
