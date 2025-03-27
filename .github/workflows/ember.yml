@@ -8,10 +8,6 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
-    tags:
-        description: 'Test scenario tags'
-        required: false
-        type: boolean
 
 jobs:
   build:
@@ -135,7 +131,7 @@ jobs:
   fleetbase_publish_qa:
     needs: build
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v2
 
