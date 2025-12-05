@@ -5,7 +5,7 @@ export default {
         const menuService = universe.getService('menu');
 
         // Register settings in fleetops
-        universe.registerMenuItem(
+        menuService.registerMenuItem(
             'engine:fleet-ops',
             new MenuItem({
                 title: 'Flespi Config',
@@ -17,7 +17,7 @@ export default {
         );
 
         // Register events to the fleetops scope drawer
-        universe.registerMenuItem(
+        menuService.registerMenuItem(
             'fleet-ops:component:map:drawer',
             new MenuItem({
                 title: 'Flespi Events',
@@ -28,7 +28,7 @@ export default {
         );
 
         // Register device management component to the vehicle panel component registry
-        universe.registerMenuItem(
+        menuService.registerMenuItem(
             'fleet-ops:component:vehicle:details',
             new MenuItem({
                 title: 'Flespi Devices',
