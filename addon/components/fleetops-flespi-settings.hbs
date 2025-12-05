@@ -5,7 +5,7 @@
             <div class="text-sm">{{humanize this.error}}</div>
         </div>
     {{/if}}
-    <ContentPanel @title="Flespi Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+    <ContentPanel @title="Flespi Config" @open={{true}} @wrapperClass="bordered-classic">
         <InputGroup @name="Access Token" @helpText="Your Flespi API Access Token.">
             {{! template-lint-disable require-input-label }}
             <Input @value={{this.accessToken}} placeholder="Flespi Access Token" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
@@ -21,7 +21,7 @@
         </InputGroup>
     </ContentPanel>
 
-    <ContentPanel @title="Flespi Events Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+    <ContentPanel @title="Flespi Events Config" @open={{true}} @wrapperClass="bordered-classic">
         <Button @text="Configure an event" @icon="plus" @onClick={{this.createEventConfig}} />
         <div class="space-y-2 {{if this.eventSettings 'mt-4'}}">
             {{#each this.eventSettings as |event index|}}
@@ -105,7 +105,7 @@
         </div>
     </ContentPanel>
 
-    <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+    <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @wrapperClass="bordered-classic">
         <InputGroup @name="Event Config">
             <TagInput
                 class="form-input"
@@ -121,7 +121,7 @@
             </TagInput>
         </InputGroup>
     </ContentPanel>
-    <ContentPanel @title="Flespi Device Commands" @open={{true}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-800">
+    <ContentPanel @title="Flespi Device Commands" @open={{true}} @wrapperClass="bordered-classic">
         <Button @text="Create a new command" @icon="plus" @onClick={{this.createDeviceCommand}} />
         <div class="space-y-2 {{if this.deviceCommands 'mt-4'}}">
             {{#each this.deviceCommands as |command index|}}

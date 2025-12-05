@@ -5,7 +5,7 @@
 
     <div class="space-y-4">
         {{#each this.devices as |device|}}
-            <ContentPanel @title={{concat device.device_name " [ " device.device_id " ]"}} @open={{false}} @pad={{true}} @panelBodyClass="bg-white dark:bg-gray-900">
+            <ContentPanel @title={{concat device.device_name " [ " device.device_id " ]"}} @open={{false}} @wrapperClass="bordered-classic">
                 <div class="flex flex-row mb-4 space-x-1">
                     <Button @type="default" @icon="object-group" @size="xs" @onClick={{fn this.flespi.assignCommands device}} @text="Assign Commands" />
                     <Button @type="primary" @icon="satellite-dish" @size="xs" @onClick={{fn this.flespi.sendCommand device}} @text="Send Command" />

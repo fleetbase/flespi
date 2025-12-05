@@ -23,15 +23,15 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     constructor() {
         super(...arguments);
-        this._registerDeviceSelectComponent();
+        // this._registerDeviceSelectComponent();
         this.getFlespiOptions.perform();
         this.getFlespiEventProperties.perform();
     }
 
-    _registerDeviceSelectComponent() {
-        const owner = getOwner(this);
-        this.universe.registerComponentToEngineInstance(owner, FlespiDeviceSelectComponent);
-    }
+    // _registerDeviceSelectComponent() {
+    //     const owner = getOwner(this);
+    //     this.universe.registerComponentToEngineInstance(owner, FlespiDeviceSelectComponent);
+    // }
 
     @task *getFlespiEventProperties() {
         try {
