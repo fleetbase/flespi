@@ -2,9 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action, set, setProperties } from '@ember/object';
-import { getOwner } from '@ember/application';
 import { task } from 'ember-concurrency';
-import FlespiDeviceSelectComponent from './flespi-device-select';
 import getWithDefault from '@fleetbase/ember-core/utils/get-with-default';
 
 export default class FleetopsFlespiSettingsComponent extends Component {
@@ -23,14 +21,8 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     constructor() {
         super(...arguments);
-        this._registerDeviceSelectComponent();
         this.getFlespiOptions.perform();
         this.getFlespiEventProperties.perform();
-    }
-
-    _registerDeviceSelectComponent() {
-        const owner = getOwner(this);
-        this.universe.registerComponentToEngineInstance(owner, FlespiDeviceSelectComponent);
     }
 
     @task *getFlespiEventProperties() {
