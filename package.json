@@ -1,6 +1,6 @@
 {
     "name": "@fleetbase/flespi-engine",
-    "version": "0.1.15",
+    "version": "0.1.16",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "keywords": [
         "fleetbase-extension",
@@ -38,8 +38,8 @@
         "publish:github": "npm config set '@fleetbase:registry' https://npm.pkg.github.com/ && npm publish --access restricted"
     },
     "dependencies": {
-        "@fleetbase/ember-core": "^0.3.7",
-        "@fleetbase/ember-ui": "^0.3.12",
+        "@fleetbase/ember-core": "^0.3.8",
+        "@fleetbase/ember-ui": "^0.3.14",
         "@fleetbase/fleetops-data": "^0.1.23",
         "@fortawesome/ember-fontawesome": "^2.0.0",
         "@fortawesome/fontawesome-svg-core": "6.4.0",
