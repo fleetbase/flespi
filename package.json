@@ -39,7 +39,7 @@
     },
     "dependencies": {
         "@fleetbase/ember-core": "^0.3.8",
-        "@fleetbase/ember-ui": "^0.3.13",
+        "@fleetbase/ember-ui": "^0.3.14",
         "@fleetbase/fleetops-data": "^0.1.23",
         "@fortawesome/ember-fontawesome": "^2.0.0",
         "@fortawesome/fontawesome-svg-core": "6.4.0",
