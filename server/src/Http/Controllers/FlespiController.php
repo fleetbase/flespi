@@ -90,9 +90,9 @@ class FlespiController extends Controller
         $streamUrl         = $request->input('streamUrl', $defaultStreamUrl);
         $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
         $accessToken       = $request->input('accessToken');
-        $eventSettings     = $request->array('eventSettings');
-        $deviceCommands    = $request->array('deviceCommands');
-        $filteredEvents    = $request->array('filteredEvents');
+        $eventSettings     = $request->inputArray('eventSettings');
+        $deviceCommands    = $request->inputArray('deviceCommands');
+        $filteredEvents    = $request->inputArray('filteredEvents');
         $primaryStream     = null;
         $error             = null;
 
