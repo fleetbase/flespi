@@ -163,7 +163,7 @@ class EventController extends FleetOpsController
      */
     public function resolveEvents(Request $request)
     {
-        $events  = $request->array('events');
+        $events  = $request->inputArray('events');
         $comment = $request->input('comment');
 
         $result = VehicleDeviceEvent::whereIn('uuid', $events)->update([
