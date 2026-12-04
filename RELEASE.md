@@ -1,13 +1,13 @@
-> v0.2.0 ~ "Laravel 12 and core-api 2.0"
+> v0.2.1 ~ "Installs without a console rebuild"
 
 ---
 ## Highlights
 
-- **Laravel 12.** The server package now runs on Laravel 12 with Carbon 3 and requires `fleetbase/core-api` ^2.0. It installs into the Laravel 12 Fleetbase API (fleetbase/fleetbase v0.8.0); Laravel 10 installs stay on the v0.1.16 line.
-- **No security advisory exceptions.** `composer audit` reports no advisories on the Laravel 12 dependency set, so the Composer advisory workarounds are gone.
+- **Ready-built console files.** The Flespi release on the Fleetbase Extensions Registry now carries its console half already built (against Fleetbase v0.9.0: `@fleetbase/ember-ui` 0.4.7 and `@fleetbase/ember-core` 0.4.0). Fleetbase loads it at boot as a runtime engine, so installing Flespi from the registry no longer rebuilds the console. On a Docker install, which cannot rebuild its console, this is what makes Flespi installable.
+
+No code changes since the previous release.
 
 ---
 ## Upgrading
 
-- **Requires fleetbase/core-api v2.0.0** (Laravel 12, PHP 8.2 or later). Upgrade the API to fleetbase/fleetbase v0.8.0 first, then this extension.
-- **Requires** `fleetbase/fleetops-api` ^0.7.0. Install those Laravel 12 releases first.
+No changes needed. Update from the Extensions page, or with `flb update`.
