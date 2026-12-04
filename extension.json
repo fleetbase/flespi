@@ -6,5 +6,48 @@
     "license": "AGPL-3.0-or-later",
     "author": "Fleetbase Pte Ltd <hello@fleetbase.io>",
     "engine": "package.json",
-    "api": "composer.json"
+    "api": "composer.json",
+    "compat": {
+        "console": ">=0.9.0 <1.0.0",
+        "api": "^2.0"
+    },
+    "listing": {
+        "subtitle": "flespi telematics devices, telemetry and commands in Fleet-Ops",
+        "description": "docs/listing.md",
+        "promotional_text": "Connect flespi devices to your Fleet-Ops vehicles: positions, events and alarms arrive through a flespi stream, and you can send commands back to the device.",
+        "category": "telematics",
+        "tags": [
+            "flespi",
+            "telematics",
+            "gps",
+            "devices",
+            "tracking"
+        ],
+        "languages": [
+            "en"
+        ],
+        "icon": "satellite-dish",
+        "hosting": "both",
+        "copyright": "Fleetbase Pte Ltd",
+        "links": {
+            "website": "https://fleetbase.io",
+            "repo": "https://github.com/fleetbase/flespi",
+            "support": "https://github.com/fleetbase/fleetbase/discussions",
+            "privacy": "https://fleetbase.io/privacy",
+            "terms": "https://fleetbase.io/terms"
+        },
+        "highlights": [
+            "flespi devices attached to Fleet-Ops vehicles from the vehicle panel",
+            "Location, heading, altitude and online state updated from device messages",
+            "A Flespi Events drawer on the live map, with filters and bulk resolution",
+            "Notifications for speed, panic and harsh driving alarms",
+            "Commands sent to a device from the vehicle panel or context menu"
+        ],
+        "setup_steps": [
+            "Open Fleet-Ops, then Settings, then Flespi Config",
+            "Paste your flespi access token and save",
+            "Open a vehicle, go to the Flespi Devices tab and attach a device",
+            "The primary stream is created in flespi automatically on the first device"
+        ]
+    }
 }

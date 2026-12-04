@@ -38,3 +38,6 @@ composer.lock
 *.swo
 .DS_Store
 
+
+# flb build output
+/.fleetbase/
