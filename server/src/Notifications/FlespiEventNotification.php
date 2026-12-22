@@ -2,7 +2,7 @@
 
 namespace Fleetbase\Flespi\Notifications;
 
-use Fleetbase\FleetOps\Models\VehicleDevice;
+use Fleetbase\FleetOps\Models\Device;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\BroadcastMessage;
@@ -17,7 +17,7 @@ class FlespiEventNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    public VehicleDevice $device;
+    public Device $device;
     public string $event;
     public string $message;
 
@@ -36,7 +36,7 @@ class FlespiEventNotification extends Notification implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(VehicleDevice $device, string $event, string $message)
+    public function __construct(Device $device, string $event, string $message)
     {
         $this->device         = $device;
         $this->event          = $event;
@@ -89,8 +89,8 @@ class FlespiEventNotification extends Notification implements ShouldQueue
             'subject'             => $this->event,
             'message'             => $this->message,
             'sent_at'             => $this->sentAt,
-            'vehicle_device_uuid' => $this->device->uuid,
-            'vehicle_uuid'        => $this->device->vehicle_uuid,
+            'device_uuid'         => $this->device->uuid,
+            'vehicle_uuid'        => $this->device->attachable_uuid,
             'device_id'           => $this->device->device_id,
         ];
     }

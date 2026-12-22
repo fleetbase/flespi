@@ -1,53 +1,183 @@
-<div class="p-4">
-    <div class="mb-5 flex">
-        <Button @type="primary" @text="Add a new device" @icon="plus" @onClick={{this.createDevice}} />
-    </div>
-
-    <div class="space-y-4">
-        {{#each this.devices as |device|}}
-            <ContentPanel @title={{concat device.device_name " [ " device.device_id " ]"}} @open={{false}} @wrapperClass="bordered-classic">
-                <div class="flex flex-row mb-4 space-x-1">
-                    <Button @type="default" @icon="object-group" @size="xs" @onClick={{fn this.flespi.assignCommands device}} @text="Assign Commands" />
-                    <Button @type="primary" @icon="satellite-dish" @size="xs" @onClick={{fn this.flespi.sendCommand device}} @text="Send Command" />
-                    <Button @type="danger" @icon="trash" @size="xs" @onClick={{fn this.deleteDevice device}} @text="Remove Device" />
+{{! Vehicle sheet › Flespi. The vehicle's flespi devices; a device, and adding one, open in sheets on the canvas. }}
+<div class="fb-settings-page-column is-sheet flespi-vehicle-tab" data-test-flespi-vehicle-devices>
+    <Settings::Section
+        @title="flespi devices"
+        @tip="The trackers in this vehicle that report through flespi. Their messages move the vehicle on the map and raise alarms; commands are set up in Settings › Flespi."
+        @count={{this.devices.length}}
+    >
+        <:actions>
+            {{#if this.canCreate}}
+                <Button @size="xs" @icon="plus" @text="Add device" @onClick={{this.startAdd}} data-test-flespi-device-add />
+            {{/if}}
+        </:actions>
+        <:default>
+            {{#if this.load.isRunning}}
+                <div class="fb-settings-empty"><Spinner /></div>
+            {{else if this.rows.length}}
+                <div class="fb-settings-table-scroll">
+                    <table class="fb-settings-table flespi-settings-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Device</th>
+                                <th scope="col">flespi ID</th>
+                                <th scope="col">Fitted at</th>
+                                <th scope="col">Last message</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{#each this.rows as |row|}}
+                                {{! template-lint-disable no-invalid-interactive }}
+                                <tr
+                                    class="is-clickable {{if (eq row.device this.openDevice) 'is-active'}}"
+                                    data-test-flespi-device={{row.device.device_id}}
+                                    {{on "click" (fn this.viewDevice row)}}
+                                >
+                                    <td class="is-strong" title={{row.name}}>
+                                        <span class="flespi-online {{if row.online 'is-on'}}" title={{if row.online "Online" "Offline"}}></span>
+                                        <button type="button" class="flespi-row-open" aria-label="Open {{row.name}}">{{row.name}}</button>
+                                    </td>
+                                    <td class="flespi-mono">{{row.device.device_id}}</td>
+                                    <td title={{row.location}}>{{or row.location "—"}}</td>
+                                    <td>{{or row.seen "—"}}</td>
+                                </tr>
+                            {{/each}}
+                        </tbody>
+                    </table>
                 </div>
-                <div class="dark:bg-gray-800 bg-gray-100 rounded-lg px-4 py-2 border border-gray-300 dark:border-gray-700">
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                        <div class="flex flex-col">
-                            <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Device Name:</div>
-                            <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a device.device_name}}>{{n-a device.device_name}}</ClickToCopy>
-                        </div>
-                        <div class="flex flex-col">
-                            <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Device ID:</div>
-                            <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a device.device_id}}>{{n-a device.device_id}}</ClickToCopy>
-                        </div>
-                        <div class="flex flex-col">
-                            <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Serial Number:</div>
-                            <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" ald={{n-a device.serial_number}}>{{n-a device.serial_number}}</ClickToCopy>
-                        </div>
-                        <div class="flex flex-col">
-                            <div class="font-semibold text-sm mb-1.5 text-black dark:text-white">Location:</div>
-                            <div class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a (concat (get-dot-prop device.data "position.latitude") " " (get-dot-prop device.data "position.longitude"))}}>{{n-a (concat (get-dot-prop device.data "position.latitude") " " (get-dot-prop device.data "position.longitude"))}}</div>
-                        </div>
-                    </div>
-                </div>
-                {{#if device.has_fields}}
-                    <div class="space-y-4 mt-4">
-                        {{#each-in device.dataGroup as |groupName fields|}}
-                            <ContentPanel @title={{titleize groupName}} @open={{false}} @pad={{true}} @panelBodyClass="dark:bg-gray-800 bg-gray-100" @panelHeaderClass="dark:bg-gray-800 bg-gray-100 ">
-                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                                    {{#each-in fields as |key value|}}
-                                        <div class="flex flex-col">
-                                            <div class="font-semibold text-sm mb-2 text-black dark:text-white">{{smart-humanize key}}:</div>
-                                            <ClickToCopy class="truncate text-sm text-gray-800 dark:text-gray-100" alt={{n-a value}}>{{n-a value}}</ClickToCopy>
-                                        </div>
-                                    {{/each-in}}
-                                </div>
-                            </ContentPanel>
-                        {{/each-in}}
-                    </div>
-                {{/if}}
-            </ContentPanel>
-        {{/each}}
-    </div>
+            {{else}}
+                <div class="fb-settings-empty">No flespi devices in this vehicle.</div>
+            {{/if}}
+        </:default>
+    </Settings::Section>
 </div>
+
+{{#if this.openDevice}}
+    {{#in-element this.sheetHost insertBefore=null}}
+        <Sheet @title={{or this.openDevice.name this.openDevice.device_id}} @width="md" @onClose={{this.closeDevice}} class="flespi-device-sheet" data-test-flespi-device-sheet>
+            <:body>
+                <div class="fb-settings-page-column is-sheet">
+                    <Settings::Section>
+                        <Settings::Row @label="flespi ID"><span class="fb-settings-value flespi-mono">{{this.openDevice.device_id}}</span></Settings::Row>
+                        {{#if this.openDevice.serial_number}}
+                            <Settings::Row @label="Ident"><span class="fb-settings-value flespi-mono">{{this.openDevice.serial_number}}</span></Settings::Row>
+                        {{/if}}
+                        <Settings::Row @label="Fitted at"><span class="fb-settings-value">{{or this.openLocation "—"}}</span></Settings::Row>
+                        <Settings::Row @label="Status">
+                            <span class="fb-settings-value"><span class="flespi-online {{if this.openDevice.online 'is-on'}}"></span>{{if this.openDevice.online "Online" "Offline"}}</span>
+                        </Settings::Row>
+                    </Settings::Section>
+
+                    <Settings::Section
+                        @title="Commands"
+                        @tip="Commands set up for this device in Settings › Flespi. Sending one reaches the device through flespi."
+                        @count={{this.commands.length}}
+                    >
+                        {{#if this.loadCommands.isRunning}}
+                            <div class="fb-settings-empty"><Spinner /></div>
+                        {{else}}
+                            {{#each this.commands as |command|}}
+                                <Settings::Row
+                                    @label={{command.name}}
+                                    @sub={{if (eq this.confirming command.name) "Send this command to the device?" command.payload}}
+                                    data-test-flespi-device-command={{command.name}}
+                                >
+                                    {{#if (eq this.confirming command.name)}}
+                                        <Button @size="xs" @text="Cancel" @onClick={{this.cancelSend}} />
+                                        <Button
+                                            @size="xs"
+                                            @type="primary"
+                                            @icon="paper-plane"
+                                            @text="Send"
+                                            @isLoading={{this.send.isRunning}}
+                                            @onClick={{perform this.send command}}
+                                            data-test-flespi-command-confirm
+                                        />
+                                    {{else}}
+                                        <Button
+                                            @size="xs"
+                                            @icon="paper-plane"
+                                            @text="Send…"
+                                            @disabled={{not this.canSend}}
+                                            @onClick={{fn this.askSend command}}
+                                            data-test-flespi-command-send
+                                        />
+                                    {{/if}}
+                                </Settings::Row>
+                            {{else}}
+                                <div class="fb-settings-empty">No commands for this device. Add them in Settings › Flespi.</div>
+                            {{/each}}
+                        {{/if}}
+                    </Settings::Section>
+
+                    {{#each this.openReadings as |group|}}
+                        <Settings::Section @title={{group.name}} @count={{group.readings.length}}>
+                            {{#each group.readings as |reading|}}
+                                <Settings::Row @label={{reading.name}}>
+                                    <span class="fb-settings-value flespi-mono flespi-reading" title={{reading.value}}>{{reading.value}}</span>
+                                </Settings::Row>
+                            {{/each}}
+                        </Settings::Section>
+                    {{else}}
+                        <div class="fb-settings-empty">No messages from this device yet.</div>
+                    {{/each}}
+                </div>
+            </:body>
+            <:footer>
+                {{#if this.canDelete}}
+                    {{#if this.removing}}
+                        <span class="fb-settings-muted mr-auto">Remove this device from Fleet-Ops and the flespi stream?</span>
+                        <Button @size="sm" @text="Keep" @onClick={{this.toggleRemoving}} />
+                        <Button
+                            @size="sm"
+                            @type="danger"
+                            @icon="trash"
+                            @text="Remove"
+                            @isLoading={{this.remove.isRunning}}
+                            @onClick={{perform this.remove}}
+                            data-test-flespi-device-remove-confirm
+                        />
+                    {{else}}
+                        <Button @size="sm" @type="danger" @icon="trash" @text="Remove device" @onClick={{this.toggleRemoving}} @wrapperClass="mr-auto" data-test-flespi-device-remove />
+                    {{/if}}
+                {{/if}}
+            </:footer>
+        </Sheet>
+    {{/in-element}}
+{{/if}}
+
+{{#if this.adding}}
+    {{#in-element this.sheetHost insertBefore=null}}
+        <Sheet @title="Add a flespi device" @width="md" @onClose={{this.closeAdd}} class="flespi-device-sheet" data-test-flespi-device-add-sheet>
+            <:body>
+                <div class="fb-settings-page-column is-sheet">
+                    <Settings::Section @tip="A device from the flespi account. Once added, the flespi stream sends its messages to this console.">
+                        <Settings::Row @label="Device" @sub="From the flespi account" @stacked={{true}}>
+                            <FlespiDeviceSelect @value={{this.adding.flespiDevice}} @onDeviceSelected={{this.setFlespiDevice}} @placeholder="Choose a flespi device" class="w-full" />
+                        </Settings::Row>
+                        <Settings::Row @label="Fitted at" @sub="Where it is in the vehicle" @for="flespi-device-location">
+                            <select id="flespi-device-location" class="form-select form-input" {{on "change" this.setLocation}}>
+                                <option value="" selected={{not this.adding.location}}>Not said</option>
+                                {{#each this.locations as |location|}}
+                                    <option value={{location.slug}} selected={{eq location.slug this.adding.location}}>{{location.name}}</option>
+                                {{/each}}
+                            </select>
+                        </Settings::Row>
+                    </Settings::Section>
+                </div>
+            </:body>
+            <:footer>
+                <Button @size="sm" @text="Cancel" @onClick={{this.closeAdd}} />
+                <Button
+                    @size="sm"
+                    @type="primary"
+                    @icon="plus"
+                    @text="Add device"
+                    @disabled={{not this.addCanSave}}
+                    @isLoading={{this.saveNew.isRunning}}
+                    @onClick={{perform this.saveNew}}
+                    data-test-flespi-device-save
+                />
+            </:footer>
+        </Sheet>
+    {{/in-element}}
+{{/if}}

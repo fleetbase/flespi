@@ -24,7 +24,7 @@ class FlespiIntegrationServiceProvider extends CoreServiceProvider
      * @var array
      */
     public $observers = [
-        \Fleetbase\FleetOps\Models\VehicleDevice::class => \Fleetbase\Flespi\Observers\VehicleDeviceObserver::class,
+        \Fleetbase\FleetOps\Models\Device::class => \Fleetbase\Flespi\Observers\DeviceObserver::class,
     ];
 
     /**
