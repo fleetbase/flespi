@@ -160,3 +160,20 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+
+/* ── Vehicle › Flespi ── */
+
+.flespi-online {
+    display: inline-block;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-right: 8px;
+    border-radius: 999px;
+    background-color: var(--fb-neutral-dot);
+    vertical-align: middle;
+}
+
+.flespi-online.is-on {
+    background-color: var(--fb-ok-dot);
+}

@@ -39,6 +39,7 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                             function ($router) {
                                 $router->post('/', 'DeviceController@create');
                                 $router->get('/', 'DeviceController@list');
+                                $router->get('configured-commands', 'DeviceController@configuredCommands');
                                 $router->get('{id}', 'DeviceController@get');
                                 $router->patch('{id}', 'DeviceController@update');
                                 $router->delete('{id}', 'DeviceController@delete');

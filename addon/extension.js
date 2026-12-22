@@ -1,62 +1,64 @@
 import { MenuItem, ExtensionComponent } from '@fleetbase/ember-core/contracts';
 
+const ENGINE = '@fleetbase/flespi-engine';
+const VEHICLE_TAB = 'flespi-devices';
+
 export default {
     setupExtension(app, universe) {
         const menuService = universe.getService('menu');
 
-        // Register settings in fleetops
+        // Fleet-Ops › Settings › Flespi
         menuService.registerMenuItem(
             'engine:fleet-ops',
             new MenuItem({
-                title: 'Flespi Config',
-                component: new ExtensionComponent('@fleetbase/flespi-engine', 'fleetops-flespi-settings'),
-                icon: 'gear',
+                title: 'Flespi',
+                component: new ExtensionComponent(ENGINE, 'fleetops-flespi-settings'),
+                icon: 'satellite-dish',
                 slug: 'flespi',
                 section: 'settings',
+                permission: 'fleet-ops view telematics-settings',
             })
         );
 
-        // Register events to the fleetops scope drawer
+        // Fleet-Ops › Map › Scope › Flespi Events
         menuService.registerMenuItem(
             'fleet-ops:component:map:drawer',
             new MenuItem({
                 title: 'Flespi Events',
-                component: new ExtensionComponent('@fleetbase/flespi-engine', 'events-drawer'),
+                component: new ExtensionComponent(ENGINE, 'events-drawer'),
                 icon: 'circle-exclamation',
                 slug: 'flespi-events',
+                permission: 'fleet-ops list device-event',
             })
         );
 
-        // Register device management component to the vehicle panel component registry
+        // Fleet-Ops › vehicle sheet › Flespi
         menuService.registerMenuItem(
             'fleet-ops:component:vehicle:details',
             new MenuItem({
-                title: 'Flespi Devices',
+                title: 'Flespi',
                 route: 'management.vehicles.index.details.virtual',
-                component: new ExtensionComponent('@fleetbase/flespi-engine', 'flespi-device-management'),
-                icon: 'hard-drive',
-                slug: 'flespi-devices',
+                component: new ExtensionComponent(ENGINE, 'flespi-device-management'),
+                icon: 'satellite-dish',
+                slug: VEHICLE_TAB,
+                id: VEHICLE_TAB,
+                permission: 'fleet-ops list device',
             })
         );
 
-        // Register Flespi Contextmenus
-        universe.whenEngineLoaded('@fleetbase/fleetops-engine', async (fleetopsEngine, universe) => {
-            // Load Flespi
-            const flespiEngine = await universe.extensionManager.ensureEngineLoaded('@fleetbase/flespi-engine');
-
-            // Lookup the flespi service
-            const flespiService = flespiEngine.lookup('service:flespi');
-
-            // Add assign commands to the vehicle contextmenu
-            universe.registerMenuItem(
-                'fleet-ops:contextmenu:vehicle',
-                new MenuItem({
-                    title: 'Assign Commands',
-                    onClick: async ({ vehicle, layer, contextmenuService }) => {
-                        flespiService.assignCommandsToVehicle(vehicle, { layer, contextmenuService });
-                    },
-                })
-            );
-        });
+        // Fleet-Ops › Map › a vehicle's menu: its flespi devices and their commands, in the vehicle's sheet.
+        menuService.registerMenuItem(
+            'fleet-ops:contextmenu:vehicle',
+            new MenuItem({
+                title: 'Flespi commands…',
+                slug: 'flespi-commands',
+                permission: 'fleet-ops list device',
+                onClick: ({ vehicle }) => {
+                    const vehicleActions = universe.getEngineInstance('@fleetbase/fleetops-engine')?.lookup('service:vehicle-actions');
+                    const tab = (vehicleActions?.panelTabs ?? []).find((panelTab) => panelTab.slug === VEHICLE_TAB || panelTab.key === VEHICLE_TAB);
+                    return vehicleActions?.panel?.view(vehicle, tab ? { initialTab: tab.key } : {});
+                },
+            })
+        );
     },
 };
