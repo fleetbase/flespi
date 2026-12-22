@@ -25,15 +25,17 @@ function blankCommand() {
 }
 
 /**
- * Fleet-Ops › Settings › Flespi: the company's flespi connection (token and stream), the rules that
- * name and rank flespi events as alarms, which events are kept, and the commands that can be sent to
- * devices. Everything is saved together from the console's settings bar; a rule or a command is
+ * Fleet-Ops › Settings › Flespi. The flespi account is one of Fleet-Ops' own flespi connections
+ * (Connectivity › Telematics); on top of it this page sets the stream that sends device messages to
+ * this console, the rules that name and rank flespi events as alarms, which events are kept, and the
+ * commands that can be sent to devices. Everything is saved together from the console's settings bar; a rule or a command is
  * edited in a sheet and joins the unsaved changes when it is applied.
  */
 export default class FleetopsFlespiSettingsComponent extends Component {
     @service fetch;
     @service notifications;
     @service abilities;
+    @service hostRouter;
 
     severities = SEVERITIES;
     payloadPlaceholder = '{ "text": "getinfo" }';
@@ -42,13 +44,17 @@ export default class FleetopsFlespiSettingsComponent extends Component {
     @tracked loadFailed = false;
     @tracked error = null;
 
-    @tracked accessTokenSet = false;
-    @tracked accessTokenHint = null;
-    @tracked accessToken = '';
-    @tracked clearAccessToken = false;
+    /** The Fleet-Ops flespi connection chosen, and the organization's flespi connections. */
+    @tracked telematic = null;
+    @tracked connection = null;
+    @tracked connections = [];
+    @tracked legacyTokenSet = false;
+    @tracked legacyTokenHint = null;
+    @tracked movingToken = false;
     @tracked streamName = '';
     @tracked streamUrl = '';
-    @tracked stream = null;
+    @tracked streamFound = false;
+    @tracked streamSecured = false;
     @tracked eventSettings = [];
     @tracked filteredEvents = [];
     @tracked deviceCommands = [];
@@ -75,6 +81,7 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     get values() {
         return {
+            telematic: this.telematic ?? null,
             streamName: this.streamName ?? '',
             streamUrl: this.streamUrl ?? '',
             eventSettings: this.eventSettings,
@@ -97,32 +104,50 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
         const values = this.values;
         const names = {
+            telematic: 'Connection',
             streamName: 'Stream name',
             streamUrl: 'Stream URL',
             eventSettings: 'Event rules',
             filteredEvents: 'Events to keep',
             deviceCommands: 'Commands',
         };
-        const changed = Object.keys(names)
+        return Object.keys(names)
             .filter((key) => JSON.stringify(values[key]) !== JSON.stringify(this.saved.values[key]))
             .map((key) => names[key]);
-
-        if (this.accessToken.trim() || this.clearAccessToken) {
-            changed.unshift('Access token');
-        }
-
-        return changed;
     }
 
-    get tokenPlaceholder() {
-        if (this.clearAccessToken) {
-            return 'Removed when you save';
-        }
-        return this.accessTokenSet ? `Saved, ends in ${this.accessTokenHint}. Paste a new token to replace it` : 'Paste a flespi token';
+    get canConnect() {
+        return this.abilities.can('fleet-ops create telematic');
     }
 
-    get tokenSub() {
-        return this.accessTokenSet ? 'Kept on the server; the console only sees its last four characters' : 'From flespi.io › Tokens, with access to devices and streams';
+    /** The connection picked in the page, saved or not. */
+    get pickedConnection() {
+        return this.connections.find((connection) => connection.uuid === this.telematic) ?? null;
+    }
+
+    /** Whether the extension can reach flespi once saved: a connection with a token, or an earlier token. */
+    get isConnected() {
+        return Boolean(this.pickedConnection?.has_token || (!this.telematic && this.legacyTokenSet));
+    }
+
+    get connectionSub() {
+        if (!this.connections.length) {
+            return 'Set one up in Connectivity › Telematics';
+        }
+        if (!this.pickedConnection) {
+            return this.legacyTokenSet ? `Using an earlier token, ending in ${this.legacyTokenHint}` : 'Choose the flespi account to use';
+        }
+        return this.pickedConnection.has_token ? `Its token comes from the connection · ${this.pickedConnection.status ?? 'unknown'}` : 'This connection has no token yet';
+    }
+
+    get streamState() {
+        if (!this.saved?.values.telematic && !this.legacyTokenSet) {
+            return { tone: '', text: 'Not connected' };
+        }
+        if (!this.streamFound) {
+            return { tone: 'is-warning', text: 'No stream with this name' };
+        }
+        return this.streamSecured ? { tone: 'is-success', text: 'Sends to this console, with its key' } : { tone: 'is-warning', text: 'No key: reset to secure it' };
     }
 
     get ruleRows() {
@@ -188,12 +213,6 @@ export default class FleetopsFlespiSettingsComponent extends Component {
     @task *save() {
         try {
             const body = { ...this.values };
-            if (this.accessToken.trim()) {
-                body.accessToken = this.accessToken.trim();
-            }
-            if (this.clearAccessToken) {
-                body.clearAccessToken = true;
-            }
             const settings = yield this.fetch.post('settings', body, { namespace: NAMESPACE });
             this.apply(settings);
             this.notifications.success('Flespi settings saved.');
@@ -205,27 +224,40 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     @task *resetPrimaryStreamUrl() {
         try {
-            const { streamUrl, error } = yield this.fetch.post('reset-primary-stream-url', { streamName: this.streamName }, { namespace: NAMESPACE });
-            this.streamUrl = streamUrl;
-            this.saved = { ...this.saved, values: { ...this.saved.values, streamUrl, streamName: this.streamName } };
-            this.error = error;
-            if (!error) {
-                this.notifications.success('The stream sends to this console again.');
+            const settings = yield this.fetch.post('reset-primary-stream-url', { streamName: this.streamName }, { namespace: NAMESPACE });
+            this.applyStream(settings);
+            if (!settings.error) {
+                this.notifications.success('The stream sends to this console, with its key.');
             }
         } catch (error) {
             this.notifications.serverError(error);
         }
     }
 
+    /** Takes the stream the server answered with as the saved one, keeping other unsaved changes. */
+    applyStream(settings = {}) {
+        this.streamName = settings.streamName ?? this.streamName;
+        this.streamUrl = settings.streamUrl ?? '';
+        this.streamFound = Boolean(settings.streamFound);
+        this.streamSecured = Boolean(settings.streamSecured);
+        this.error = settings.error ?? null;
+        if (this.saved) {
+            this.saved = { values: { ...this.saved.values, streamName: this.streamName, streamUrl: this.streamUrl } };
+        }
+    }
+
     /** Takes the settings the server answered with as the saved ones. */
     apply(settings = {}) {
-        this.accessTokenSet = Boolean(settings.accessTokenSet);
-        this.accessTokenHint = settings.accessTokenHint ?? null;
-        this.accessToken = '';
-        this.clearAccessToken = false;
+        this.connections = Array.isArray(settings.connections) ? settings.connections : [];
+        this.connection = settings.connection ?? null;
+        this.telematic = settings.connection?.uuid ?? null;
+        this.legacyTokenSet = Boolean(settings.legacyTokenSet);
+        this.legacyTokenHint = settings.legacyTokenHint ?? null;
+        this.movingToken = false;
         this.streamName = settings.streamName ?? '';
         this.streamUrl = settings.streamUrl ?? '';
-        this.stream = settings.stream ?? null;
+        this.streamFound = Boolean(settings.streamFound);
+        this.streamSecured = Boolean(settings.streamSecured);
         this.error = settings.error ?? null;
         this.eventSettings = Array.isArray(settings.eventSettings) ? copy(settings.eventSettings) : [];
         this.filteredEvents = Array.isArray(settings.filteredEvents) ? [...settings.filteredEvents] : [];
@@ -236,8 +268,7 @@ export default class FleetopsFlespiSettingsComponent extends Component {
 
     @action discard() {
         const { values } = this.saved;
-        this.accessToken = '';
-        this.clearAccessToken = false;
+        this.telematic = values.telematic;
         this.streamName = values.streamName;
         this.streamUrl = values.streamUrl;
         this.eventSettings = copy(values.eventSettings);
@@ -253,16 +284,33 @@ export default class FleetopsFlespiSettingsComponent extends Component {
         this[property] = event.target.value;
     }
 
-    @action setAccessToken(event) {
-        this.accessToken = event.target.value;
-        if (this.accessToken.trim()) {
-            this.clearAccessToken = false;
+    @action setTelematic(event) {
+        this.telematic = event.target.value || null;
+    }
+
+    @action toggleMovingToken() {
+        this.movingToken = !this.movingToken;
+    }
+
+    @task *moveToken() {
+        try {
+            const settings = yield this.fetch.post('move-token', { name: 'flespi' }, { namespace: NAMESPACE });
+            this.apply(settings);
+            this.notifications.success('The earlier token is now a flespi connection in Connectivity › Telematics.');
+        } catch (error) {
+            this.notifications.serverError(error);
         }
     }
 
-    @action toggleClearAccessToken() {
-        this.clearAccessToken = !this.clearAccessToken;
-        this.accessToken = '';
+    @action connectFlespi() {
+        this.hostRouter.transitionTo('console.fleet-ops.connectivity.telematics.index.new', { queryParams: { setupProvider: 'flespi' } });
+    }
+
+    @action openConnection() {
+        const connection = this.pickedConnection;
+        if (connection?.public_id) {
+            this.hostRouter.transitionTo('console.fleet-ops.connectivity.telematics.index.details', connection.public_id);
+        }
     }
 
     // Events to keep

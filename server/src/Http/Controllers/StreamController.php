@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Models\DeviceEvent;
 use Fleetbase\FleetOps\Models\Position;
 use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Flespi\FlespiEventHandler;
+use Fleetbase\Flespi\Support\FlespiConnection;
 use Fleetbase\Flespi\Support\FlespiDevices;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
@@ -36,7 +37,8 @@ class StreamController extends Controller
      */
     public function receiver(Request $request)
     {
-        $messages = $request->all();
+        $messages = $request->json()->all() ?: $request->except('key');
+        $key      = (string) $request->query('key', '');
         $received = 0;
 
         foreach (is_array($messages) ? $messages : [] as $message) {
@@ -46,6 +48,12 @@ class StreamController extends Controller
 
             $flespiDeviceId = Utils::getFlespiEventProperty($message, 'device.id');
             foreach (FlespiDevices::forFlespiId($flespiDeviceId) as $device) {
+                // An organization with a stream key keeps only what its own stream sends.
+                $companyKey = FlespiConnection::receiverKey($device->company_uuid);
+                if ($companyKey && !hash_equals($companyKey, $key)) {
+                    continue;
+                }
+
                 if ($this->receive($message, $device)) {
                     $received++;
                 }

@@ -50,11 +50,12 @@ class Flespi
      */
     public function __construct(array $options = [])
     {
-        $accessToken = Setting::lookupCompany('flespi.access_token');
+        // The organization's Fleet-Ops flespi connection, or a token an earlier version saved.
+        $accessToken = \Fleetbase\Flespi\Support\FlespiConnection::token();
         if (!$accessToken) {
             $accessToken = data_get($options, 'access_token', config('flespi.access_token'));
         }
-        $this->accessToken = $accessToken;
+        $this->accessToken = (string) $accessToken;
         $this->baseUrl     = data_get($options, 'base_url', config('flespi.base_url', $this->baseUrl));
     }
 

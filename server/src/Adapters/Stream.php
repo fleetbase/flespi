@@ -269,7 +269,7 @@ class Stream extends FlespiAdapter
         try {
             $stream = static::create([
                 'configuration' => [
-                    'uri' => Flespi::webhookUrl(),
+                    'uri' => \Fleetbase\Flespi\Support\FlespiConnection::receiverUrl(),
                 ],
                 'protocol_id' => 7,
                 'name'        => $streamName,

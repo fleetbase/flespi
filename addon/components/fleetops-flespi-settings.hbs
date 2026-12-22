@@ -16,37 +16,61 @@
             </div>
         {{/if}}
 
+        {{#if this.legacyTokenSet}}
+            <div class="fb-settings-notice is-info" role="status" data-test-flespi-legacy-token>
+                <FaIcon @icon="circle-info" />
+                <span class="fb-settings-notice-text">
+                    {{#if this.movingToken}}
+                        Create a flespi connection in Connectivity › Telematics from the token ending in
+                        {{this.legacyTokenHint}}, use it here, and forget the token?
+                    {{else}}
+                        An earlier version of this extension saved a flespi token, ending in
+                        {{this.legacyTokenHint}}. Move it into a Fleet-Ops connection so the token is kept in one place.
+                    {{/if}}
+                </span>
+                {{#if (and this.canEdit this.canConnect)}}
+                    {{#if this.movingToken}}
+                        <Button @size="xs" @text="Cancel" @onClick={{this.toggleMovingToken}} />
+                        <Button
+                            @size="xs"
+                            @type="primary"
+                            @text="Move token"
+                            @isLoading={{this.moveToken.isRunning}}
+                            @onClick={{perform this.moveToken}}
+                            data-test-flespi-move-token-confirm
+                        />
+                    {{else}}
+                        <Button @size="xs" @text="Move token…" @onClick={{this.toggleMovingToken}} data-test-flespi-move-token />
+                    {{/if}}
+                {{/if}}
+            </div>
+        {{/if}}
+
         <Settings::Section
             @title="Connection"
-            @tip="The flespi account this organization's devices are in. Fleet-Ops listens to it through one flespi stream, which sends every device message to this console."
+            @tip="The flespi account comes from Fleet-Ops' own flespi connection in Connectivity › Telematics. This extension adds the stream, alarms and commands on top of it."
             data-test-flespi-connection
         >
-            <Settings::Row @label="Access token" @sub={{this.tokenSub}} @for="flespi-access-token">
-                <input
-                    id="flespi-access-token"
-                    type="password"
-                    class="form-input flespi-mono"
-                    autocomplete="off"
-                    spellcheck="false"
-                    value={{this.accessToken}}
-                    placeholder={{this.tokenPlaceholder}}
-                    disabled={{not this.canEdit}}
-                    {{on "input" this.setAccessToken}}
-                    data-test-flespi-token
-                />
-                {{#if this.accessTokenSet}}
-                    <Button
-                        @size="xs"
-                        @icon={{if this.clearAccessToken "rotate-left" "trash"}}
-                        @text={{if this.clearAccessToken "Keep" "Remove"}}
-                        @onClick={{this.toggleClearAccessToken}}
-                        @disabled={{not this.canEdit}}
-                        data-settings-edit
-                        data-test-flespi-token-clear
-                    />
-                {{/if}}
-            </Settings::Row>
-            <Settings::Row @label="Stream name" @sub="The flespi stream that sends to this console" @for="flespi-stream-name">
+            {{#if this.connections.length}}
+                <Settings::Row @label="flespi connection" @sub={{this.connectionSub}} @for="flespi-connection">
+                    <select id="flespi-connection" class="form-select form-input" disabled={{not this.canEdit}} {{on "change" this.setTelematic}} data-test-flespi-connection-select>
+                        <option value="" selected={{not this.telematic}}>{{if this.legacyTokenSet "Earlier token" "None"}}</option>
+                        {{#each this.connections as |connection|}}
+                            <option value={{connection.uuid}} selected={{eq connection.uuid this.telematic}}>{{connection.name}} · {{connection.public_id}}</option>
+                        {{/each}}
+                    </select>
+                    {{#if this.pickedConnection}}
+                        <Button @size="xs" @icon="arrow-up-right-from-square" @helpText="Open in Connectivity › Telematics" @onClick={{this.openConnection}} data-settings-edit />
+                    {{/if}}
+                </Settings::Row>
+            {{else}}
+                <Settings::Row @label="flespi connection" @sub={{this.connectionSub}}>
+                    {{#if this.canConnect}}
+                        <Button @size="xs" @icon="plus" @text="Connect flespi" @onClick={{this.connectFlespi}} data-settings-edit data-test-flespi-connect />
+                    {{/if}}
+                </Settings::Row>
+            {{/if}}
+            <Settings::Row @label="Stream name" @sub="The flespi stream that sends device messages to this console" @for="flespi-stream-name">
                 <input
                     id="flespi-stream-name"
                     type="text"
@@ -60,30 +84,34 @@
             </Settings::Row>
             <Settings::Row
                 @label="Stream URL"
-                @sub="Where the stream sends device messages"
-                @tip="Reset points the stream back at this console's receiver, saving the stream name first."
+                @tip="Reset points the stream at this console's receiver, with a key only this organization's stream knows; messages without it are not kept."
                 @stacked={{true}}
                 @for="flespi-stream-url"
             >
-                <input
-                    id="flespi-stream-url"
-                    type="url"
-                    class="form-input flespi-mono"
-                    value={{this.streamUrl}}
-                    disabled={{not this.canEdit}}
-                    {{on "input" (fn this.setText "streamUrl")}}
-                    data-test-flespi-stream-url
-                />
-                <Button
-                    @size="xs"
-                    @icon="arrows-rotate"
-                    @text="Reset"
-                    @onClick={{perform this.resetPrimaryStreamUrl}}
-                    @isLoading={{this.resetPrimaryStreamUrl.isRunning}}
-                    @disabled={{or (not this.canEdit) (not this.accessTokenSet)}}
-                    data-settings-edit
-                    data-test-flespi-stream-reset
-                />
+                <:label>Stream URL <span class="fb-settings-tag {{this.streamState.tone}}" data-test-flespi-stream-state>{{this.streamState.text}}</span></:label>
+                <:default>
+                    <input
+                        id="flespi-stream-url"
+                        type="url"
+                        class="form-input flespi-mono"
+                        value={{this.streamUrl}}
+                        placeholder="Set when the stream is found"
+                        disabled={{or (not this.canEdit) (not this.streamFound)}}
+                        {{on "input" (fn this.setText "streamUrl")}}
+                        data-test-flespi-stream-url
+                    />
+                    <Button
+                        @size="xs"
+                        @icon="arrows-rotate"
+                        @text="Reset"
+                        @onClick={{perform this.resetPrimaryStreamUrl}}
+                        @isLoading={{this.resetPrimaryStreamUrl.isRunning}}
+                        @disabled={{or (not this.canEdit) (not this.isConnected) (gt this.changes.length 0)}}
+                        @helpText={{if (gt this.changes.length 0) "Save or discard your changes first"}}
+                        data-settings-edit
+                        data-test-flespi-stream-reset
+                    />
+                </:default>
             </Settings::Row>
         </Settings::Section>
 

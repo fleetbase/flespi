@@ -1,0 +1,45 @@
+{{! Device sheet › flespi: commands and latest readings of a flespi device. }}
+<div class="fb-settings-page-column is-sheet flespi-device-tab" data-test-flespi-device-tab>
+    <Settings::Section @title="Commands" @tip="Commands set up for this device in Settings › Flespi. Sending one reaches the device through flespi." @count={{this.commands.length}}>
+        {{#if this.loadCommands.isRunning}}
+            <div class="fb-settings-empty"><Spinner /></div>
+        {{else}}
+            {{#each this.commands as |command|}}
+                <Settings::Row
+                    @label={{command.name}}
+                    @sub={{if (eq this.confirming command.name) "Send this command to the device?" command.payload}}
+                    data-test-flespi-device-command={{command.name}}
+                >
+                    {{#if (eq this.confirming command.name)}}
+                        <Button @size="xs" @text="Cancel" @onClick={{this.cancelSend}} />
+                        <Button
+                            @size="xs"
+                            @type="primary"
+                            @icon="paper-plane"
+                            @text="Send"
+                            @isLoading={{this.send.isRunning}}
+                            @onClick={{perform this.send command}}
+                            data-test-flespi-command-confirm
+                        />
+                    {{else}}
+                        <Button @size="xs" @icon="paper-plane" @text="Send…" @disabled={{not this.canSend}} @onClick={{fn this.askSend command}} data-test-flespi-command-send />
+                    {{/if}}
+                </Settings::Row>
+            {{else}}
+                <div class="fb-settings-empty">No commands for this device. Add them in Settings › Flespi.</div>
+            {{/each}}
+        {{/if}}
+    </Settings::Section>
+
+    {{#each this.readings as |group|}}
+        <Settings::Section @title={{group.name}} @count={{group.readings.length}}>
+            {{#each group.readings as |reading|}}
+                <Settings::Row @label={{reading.name}}>
+                    <span class="fb-settings-value flespi-mono flespi-reading" title={{reading.value}}>{{reading.value}}</span>
+                </Settings::Row>
+            {{/each}}
+        </Settings::Section>
+    {{else}}
+        <div class="fb-settings-empty">No messages from this device yet.</div>
+    {{/each}}
+</div>

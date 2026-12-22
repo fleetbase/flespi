@@ -4,6 +4,7 @@ namespace Fleetbase\Flespi\Observers;
 
 use Fleetbase\FleetOps\Models\Device;
 use Fleetbase\Flespi\Adapters\Stream;
+use Fleetbase\Flespi\Support\FlespiConnection;
 use Fleetbase\Flespi\Support\FlespiDevices;
 use Illuminate\Support\Facades\Log;
 
@@ -14,6 +15,14 @@ use Illuminate\Support\Facades\Log;
  */
 class DeviceObserver
 {
+    /** A new flespi device belongs to the organization's flespi connection in Fleet-Ops. */
+    public function creating(Device $device): void
+    {
+        if ($this->isFlespi($device) && !$device->telematic_uuid) {
+            $device->telematic_uuid = FlespiConnection::telematic($device->company_uuid ?: session('company'))?->uuid;
+        }
+    }
+
     public function created(Device $device): void
     {
         if ($this->isFlespi($device)) {

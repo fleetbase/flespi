@@ -2,13 +2,12 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { inject as service } from '@ember/service';
 import { action } from '@ember/object';
-import { isArray } from '@ember/array';
 import { task } from 'ember-concurrency';
 import { format, isValid } from 'date-fns';
 import getDeviceLocations from '../utils/get-device-locations';
 import groupReadings from '../utils/group-readings';
+import { loadDeviceCommands, sendDeviceCommand } from '../utils/flespi-commands';
 
-const NAMESPACE = 'flespi/int/v1';
 const PROVIDER = 'flespi';
 const HIDDEN_GROUPS = ['din', 'dout', 'record', 'report', 'server', 'timestamp'];
 
@@ -104,15 +103,7 @@ export default class FlespiDeviceManagementComponent extends Component {
     @task *loadCommands(device) {
         this.commands = [];
         try {
-            const configured = yield this.fetch.get('devices/configured-commands', { device_id: device.device_id }, { namespace: NAMESPACE });
-            const assigned = (device.meta?.assignedCommands ?? []).filter((command) => typeof command?.name === 'string');
-            const byName = new Map();
-            for (const command of [...(isArray(configured) ? configured : []), ...assigned]) {
-                if (!byName.has(command.name)) {
-                    byName.set(command.name, { name: command.name, payload: command.payload, wait_ack: Boolean(command.wait_ack) });
-                }
-            }
-            this.commands = [...byName.values()];
+            this.commands = yield loadDeviceCommands(this.fetch, device);
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -121,11 +112,7 @@ export default class FlespiDeviceManagementComponent extends Component {
     @task *send(command) {
         const device = this.openDevice;
         try {
-            yield this.fetch.post(
-                `devices/${device.device_id}/send-command`,
-                { device_id: device.device_id, command_name: 'custom', command_properties: { payload: command.payload, wait_ack: command.wait_ack } },
-                { namespace: NAMESPACE }
-            );
+            yield sendDeviceCommand(this.fetch, device, command);
             this.notifications.success(`${command.name} sent to ${device.name || device.device_id}.`);
         } catch (error) {
             this.notifications.serverError(error);

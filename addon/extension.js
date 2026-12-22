@@ -46,6 +46,18 @@ export default {
             })
         );
 
+        // Fleet-Ops › device sheet › flespi, on flespi devices only
+        const deviceTab = new MenuItem({
+            title: 'flespi',
+            component: new ExtensionComponent(ENGINE, 'flespi-device-tab'),
+            icon: 'satellite-dish',
+            slug: 'flespi',
+            id: 'flespi',
+            permission: 'fleet-ops view device',
+        });
+        deviceTab.isVisibleFor = (device) => device?.provider === 'flespi';
+        menuService.registerMenuItem('fleet-ops:component:device:details', deviceTab);
+
         // Fleet-Ops › Map › a vehicle's menu: its flespi devices and their commands, in the vehicle's sheet.
         menuService.registerMenuItem(
             'fleet-ops:contextmenu:vehicle',

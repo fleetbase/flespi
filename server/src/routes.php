@@ -33,6 +33,7 @@ Route::prefix(config('flespi.api.routing.prefix', 'flespi'))->namespace('Fleetba
                             $router->get('settings', 'FlespiController@getSettings');
                             $router->post('settings', 'FlespiController@saveSettings');
                             $router->post('reset-primary-stream-url', 'FlespiController@resetPrimaryStreamUrl');
+                            $router->post('move-token', 'FlespiController@moveLegacyToken');
                         });
                         $router->group(
                             ['prefix' => 'devices', 'middleware' => ['fleetbase.protected']],

@@ -2,13 +2,20 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
+use Fleetbase\FleetOps\Models\Telematic;
+use Fleetbase\FleetOps\Support\Authorization;
 use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Flespi\Adapters\Stream;
-use Fleetbase\Flespi\Support\Utils;
+use Fleetbase\Flespi\Support\FlespiConnection;
 use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Setting;
 use Illuminate\Http\Request;
 
+/**
+ * Settings › Flespi. The flespi account is one of Fleet-Ops' own flespi connections
+ * (Connectivity › Telematics); the extension adds the stream, event rules, the events to keep and
+ * device commands on top of it.
+ */
 class FlespiController extends Controller
 {
     use AuthorizesMethods;
@@ -19,75 +26,44 @@ class FlespiController extends Controller
             'getSettings'           => ['view telematics-settings', 'update telematics-settings'],
             'saveSettings'          => 'update telematics-settings',
             'resetPrimaryStreamUrl' => 'update telematics-settings',
+            'moveLegacyToken'       => 'update telematics-settings',
         ]);
     }
 
     /**
-     * What the console may know of the company's flespi token: whether one is set and its last
-     * four characters. The token itself never leaves the server.
-     */
-    public static function accessTokenState($accessToken): array
-    {
-        $accessToken = is_string($accessToken) ? trim($accessToken) : '';
-
-        return [
-            'accessTokenSet'  => $accessToken !== '',
-            'accessTokenHint' => $accessToken !== '' ? substr($accessToken, -4) : null,
-        ];
-    }
-
-    /**
-     * Saves the token the request gives. A request without one, or with an empty one, keeps
-     * the saved token, unless it asks to clear it with `clearAccessToken`.
-     */
-    protected function saveAccessToken(Request $request): ?string
-    {
-        $accessToken = $request->input('accessToken');
-
-        if ($request->boolean('clearAccessToken')) {
-            Setting::configureCompany('flespi.access_token', null);
-
-            return null;
-        }
-
-        if (is_string($accessToken) && trim($accessToken) !== '') {
-            Setting::configureCompany('flespi.access_token', trim($accessToken));
-        }
-
-        return Setting::lookupCompany('flespi.access_token');
-    }
-    /**
      * Provides a welcome message along with the API version for the Flespi Integration API.
-     *
-     * @return \Illuminate\Http\JsonResponse returns a JSON response containing the welcome message and API version
      */
     public function welcome()
     {
-        return response()->json(
-            [
-                'message' => 'Flespi Integration API',
-                'version' => config('flespi.api.version'),
-            ]
-        );
+        return response()->json([
+            'message' => 'Flespi Integration API',
+            'version' => config('flespi.api.version'),
+        ]);
     }
 
-    /**
-     * Retrieves various settings related to the Flespi integration including access token, stream URL, event settings,
-     * filtered events, and device commands. It attempts to fetch these settings from a company-specific context.
-     *
-     * @return \Illuminate\Http\JsonResponse returns a JSON response containing all relevant Flespi settings and any error
-     *                                       message if an exception was caught during the stream retrieval
-     */
-    public function getSettings()
+    /** What the console may know of a connection: never its credentials. */
+    public static function presentConnection(?Telematic $telematic): ?array
     {
-        $streamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
-        $error      = null;
-        $stream     = null;
+        if (!$telematic) {
+            return null;
+        }
 
-        // get flespi access token
-        $accessToken = Setting::lookupCompany('flespi.access_token');
+        return [
+            'uuid'      => $telematic->uuid,
+            'public_id' => $telematic->public_id,
+            'name'      => $telematic->name ?: 'flespi',
+            'status'    => $telematic->status,
+            'has_token' => FlespiConnection::tokenOf($telematic) !== null,
+        ];
+    }
 
-        if ($accessToken) {
+    /** The settings as Settings › Flespi shows them. */
+    protected function settingsPayload(?string $error = null, $stream = null, bool $streamLoaded = false): array
+    {
+        $legacyToken = FlespiConnection::legacyToken();
+        $telematic   = FlespiConnection::telematic();
+
+        if (!$streamLoaded && FlespiConnection::token()) {
             try {
                 $stream = Stream::getPrimaryStream();
             } catch (\Throwable $e) {
@@ -95,152 +71,122 @@ class FlespiController extends Controller
             }
         }
 
-        $streamUrl = data_get($stream, 'configuration.uri', $streamUrl);
+        $streamUrl = data_get($stream, 'configuration.uri');
 
-        // Get stream name
-        $streamName = Setting::lookupCompany('flespi.primary_stream', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
-
-        // get events settings
-        $eventSettings = Setting::lookupCompany('flespi.event_settings', []);
-
-        // get filtered events settings
-        $filteredEvents = Setting::lookupCompany('flespi.filtered_events', []);
-
-        // get event devices
-        $deviceCommands = Setting::lookupCompany('flespi.device_commands', []);
-
-        return response()->json([
-            ...static::accessTokenState($accessToken),
-            'streamName'      => $streamName,
+        return [
+            'connection'      => static::presentConnection($telematic),
+            'connections'     => FlespiConnection::connections()->map(fn ($connection) => static::presentConnection($connection))->values(),
+            'legacyTokenSet'  => $legacyToken !== null,
+            'legacyTokenHint' => $legacyToken ? substr($legacyToken, -4) : null,
+            'streamName'      => Setting::lookupCompany('flespi.primary_stream', config('flespi.primary_stream', Stream::PRIMARY_STREAM)),
             'streamUrl'       => $streamUrl,
-            'stream'          => $stream,
-            'eventSettings'   => $eventSettings,
-            'filteredEvents'  => $filteredEvents,
-            'deviceCommands'  => $deviceCommands,
+            'streamFound'     => $stream !== null,
+            'streamSecured'   => FlespiConnection::isSecured($streamUrl),
+            'eventSettings'   => Setting::lookupCompany('flespi.event_settings', []),
+            'filteredEvents'  => Setting::lookupCompany('flespi.filtered_events', []),
+            'deviceCommands'  => Setting::lookupCompany('flespi.device_commands', []),
             'error'           => $error,
-        ]);
+        ];
+    }
+
+    public function getSettings()
+    {
+        return response()->json($this->settingsPayload());
     }
 
     /**
-     * Saves various Flespi settings such as stream URL, access token, event settings, filtered events,
-     * and device commands. All settings are saved in a company-specific context and are derived from
-     * the request input.
-     *
-     * @param Request $request the incoming request containing all the settings to be saved
-     *
-     * @return \Illuminate\Http\JsonResponse returns a JSON response containing the newly updated settings
+     * Saves the connection (`telematic`, the uuid of one of the organization's flespi connections,
+     * or null), the stream name and URL, the event rules, the events to keep and the commands.
      */
     public function saveSettings(Request $request)
     {
-        $defaultStreamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
-        $streamUrl         = $request->input('streamUrl', $defaultStreamUrl);
-        $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
-        $eventSettings     = $request->inputArray('eventSettings');
-        $deviceCommands    = $request->inputArray('deviceCommands');
-        $filteredEvents    = $request->inputArray('filteredEvents');
-        $primaryStream     = null;
-        $error             = null;
+        if ($request->has('telematic')) {
+            $uuid = $request->input('telematic');
+            if ($uuid) {
+                $telematic = FlespiConnection::connections()->firstWhere('uuid', $uuid);
+                if (!$telematic) {
+                    return response()->error('Choose one of this organization\'s flespi connections.');
+                }
+            }
+            Setting::configureCompany(FlespiConnection::KEY_TELEMATIC, $uuid ?: null);
+        }
 
-        // Save stream name
+        $streamName = trim((string) $request->input('streamName', '')) ?: config('flespi.primary_stream', Stream::PRIMARY_STREAM);
         Setting::configureCompany('flespi.primary_stream', $streamName);
+        Setting::configureCompany('flespi.event_settings', $request->inputArray('eventSettings'));
+        Setting::configureCompany('flespi.filtered_events', $request->inputArray('filteredEvents'));
+        Setting::configureCompany('flespi.device_commands', $request->inputArray('deviceCommands'));
 
-        // Save access token
-        $accessToken = $this->saveAccessToken($request);
-
-        // Update steam data
-        if ($accessToken) {
+        $error  = null;
+        $stream = null;
+        if (FlespiConnection::token()) {
             try {
-                $primaryStream = Stream::getPrimaryStream();
-                $primaryStream?->update([
-                    'configuration' => [
-                        'uri' => $streamUrl,
-                    ],
-                ]);
+                $stream    = Stream::getPrimaryStream();
+                $streamUrl = trim((string) $request->input('streamUrl', ''));
+                if ($stream && $streamUrl !== '' && $streamUrl !== data_get($stream, 'configuration.uri')) {
+                    $stream->update(['configuration' => ['uri' => $streamUrl]]);
+                    $stream = Stream::getPrimaryStream();
+                }
             } catch (\Throwable $e) {
                 $error = $e->getMessage();
             }
         }
 
-        // save event settings
-        Setting::configureCompany('flespi.event_settings', $eventSettings);
-
-        // save filtered events settings
-        Setting::configureCompany('flespi.filtered_events', $filteredEvents);
-
-        // save events devices
-        Setting::configureCompany('flespi.device_commands', $deviceCommands);
-
-        return response()->json([
-            ...static::accessTokenState($accessToken),
-            'streamName'       => $streamName,
-            'streamUrl'        => $streamUrl,
-            'stream'           => $primaryStream,
-            'eventSettings'    => $eventSettings,
-            'filteredEvents'   => $filteredEvents,
-            'deviceCommands'   => $deviceCommands,
-            'error'            => $error,
-        ]);
+        return response()->json($this->settingsPayload($error, $stream, true));
     }
 
     /**
-     * Resets the primary stream URL to a default API endpoint and updates the stream configuration.
-     *
-     * This function handles the request to reset the primary streaming service URL and update the related settings in the application.
-     * It reads the stream name and access token from the incoming request, updates these values in the application settings, and attempts
-     * to update the stream configuration to the default URL. If successful, it returns the new stream URL in the response.
-     *
-     * @param Request $request the incoming request instance containing the streamName and accessToken
-     *
-     * @return \Illuminate\Http\JsonResponse returns a JSON response containing the updated stream URL
-     *
-     * @throws \Throwable throws an exception if there is an error fetching the primary stream details
-     *
-     * @example
-     * POST /reset-primary-stream
-     * Body:
-     * {
-     *     "streamName": "NewStreamName",
-     *     "accessToken": "access_token_here"
-     * }
-     *
-     * Success Response:
-     * {
-     *     "streamUrl": "https://api.fleetbase.io/flespi/int/v1/streams/receiver"
-     * }
-     *
-     * @remarks
-     * The function uses default values from configuration if no stream name is provided in the request.
-     * It expects the 'streamName' to be configurable via 'flespi.primary_stream' and 'accessToken' via 'flespi.access_token'.
-     * Both settings are updated regardless of whether the actual stream configuration is successfully updated.
+     * Points the stream at this console's receiver, with the organization's key, so the receiver
+     * keeps only what this stream sends.
      */
     public function resetPrimaryStreamUrl(Request $request)
     {
-        $defaultStreamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
-        $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
-        $error             = null;
-
-        // Save stream name
-        Setting::configureCompany('flespi.primary_stream', $streamName);
-
-        // Save access token
-        $accessToken = $this->saveAccessToken($request);
-
-        // Update steam data
-        if ($accessToken) {
-            try {
-                Stream::getPrimaryStream()?->update([
-                    'configuration' => [
-                        'uri' => $defaultStreamUrl,
-                    ],
-                ]);
-            } catch (\Throwable $e) {
-                $error = $e->getMessage();
-            }
+        $streamName = trim((string) $request->input('streamName', ''));
+        if ($streamName !== '') {
+            Setting::configureCompany('flespi.primary_stream', $streamName);
         }
 
-        return response()->json([
-            'streamUrl' => $defaultStreamUrl,
-            'error'     => $error,
+        $error  = null;
+        $stream = null;
+        try {
+            $stream = Stream::getPrimaryStream();
+            if (!$stream) {
+                return response()->error('No flespi stream named ' . Setting::lookupCompany('flespi.primary_stream', Stream::PRIMARY_STREAM) . ' was found.');
+            }
+            $stream->update(['configuration' => ['uri' => FlespiConnection::receiverUrl()]]);
+            $stream = Stream::getPrimaryStream();
+        } catch (\Throwable $e) {
+            $error = $e->getMessage();
+        }
+
+        return response()->json($this->settingsPayload($error, $stream, true));
+    }
+
+    /**
+     * Moves a token an earlier version of the extension saved into a Fleet-Ops flespi connection,
+     * chooses that connection, and forgets the token.
+     */
+    public function moveLegacyToken(Request $request)
+    {
+        Authorization::authorize('create telematic');
+
+        $token = FlespiConnection::legacyToken();
+        if (!$token) {
+            return response()->error('There is no earlier flespi token to move.');
+        }
+
+        $name      = trim((string) $request->input('name', '')) ?: 'flespi';
+        $telematic = Telematic::create([
+            'company_uuid' => session('company'),
+            'name'         => mb_substr($name, 0, 120),
+            'provider'     => FlespiConnection::PROVIDER,
+            'credentials'  => ['token' => $token],
+            'status'       => 'initialized',
         ]);
+
+        Setting::configureCompany(FlespiConnection::KEY_TELEMATIC, $telematic->uuid);
+        Setting::configureCompany(FlespiConnection::KEY_LEGACY, null);
+
+        return response()->json($this->settingsPayload());
     }
 }
