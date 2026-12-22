@@ -1,6 +1,6 @@
 {
     "name": "fleetbase/flespi-integration",
-    "version": "0.2.2",
+    "version": "0.3.0",
     "description": "Flespi Universal Telematics Gateway, Parser & API Extension for Fleetbase",
     "keywords": [
         "fleetbase-extension",
@@ -16,7 +16,7 @@
     "require": {
         "php": "^8.2",
         "fleetbase/core-api": "^2.0",
-        "fleetbase/fleetops-api": "^0.7.0",
+        "fleetbase/fleetops-api": "^0.7.0 || ^0.8.0",
         "php-http/guzzle7-adapter": "^1.0",
         "psr/http-factory-implementation": "*",
         "vlucas/phpdotenv": "^5.5"
