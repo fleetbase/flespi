@@ -177,3 +177,46 @@
 .flespi-online.is-on {
     background-color: var(--fb-ok-dot);
 }
+
+/* The page's sections sit in its draft, spaced as the page column spaces them. */
+.flespi-settings .fb-settings-draft {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+/* Map › Scope › Flespi Events: the filters stay narrow enough to share the Scope header with its tabs. */
+.flespi-events {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.flespi-events > .flespi-events-table {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.flespi-events-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--fb-border);
+    color: var(--fb-muted);
+    font-size: 12px;
+}
+
+.flespi-events-foot-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.flespi-events-foot-size select {
+    width: 64px;
+}

@@ -1,7 +1,7 @@
 {{! Map › Scope › Flespi Events. Filters go in the Scope header; sheets go on the canvas, outside the drawer's blurred panel. }}
 <Map::Drawer::Toolbar data-test-flespi-events-tools>
-    <input type="search" class="form-input form-input-sm w-48" placeholder="Search alarms" aria-label="Search alarms" value={{this.query}} {{on "input" (perform this.search)}} />
-    <div class="fleetbase-power-select w-40">
+    <input type="search" class="form-input form-input-sm w-36" placeholder="Search alarms" aria-label="Search alarms" value={{this.query}} {{on "input" (perform this.search)}} />
+    <div class="fleetbase-power-select w-28">
         <PowerSelect
             @searchEnabled={{true}}
             @selected={{this.code}}
@@ -15,7 +15,7 @@
             {{code}}
         </PowerSelect>
     </div>
-    <div class="fleetbase-power-select w-44">
+    <div class="fleetbase-power-select w-32">
         <PowerSelect
             @searchEnabled={{true}}
             @searchField="name"
@@ -30,38 +30,45 @@
             {{vehicle.name}}
         </PowerSelect>
     </div>
-    <div class="w-48">
+    <div class="w-36">
         <DatePicker @range={{true}} @autoClose={{true}} @onSelect={{this.setCreatedAt}} @placeholder="Any date" class="w-full form-input form-input-sm" />
     </div>
-    <select class="form-select form-input form-input-sm w-20" aria-label="Alarms per page" {{on "change" this.setLimit}}>
-        {{#each this.pageSizes as |size|}}
-            <option value={{size}} selected={{eq size this.limit}}>{{size}}</option>
-        {{/each}}
-    </select>
     {{#if this.load.isRunning}}
         <Spinner />
     {{/if}}
     {{#if (and this.canResolve this.selected.length)}}
         <Button @type="primary" @size="xs" @icon="check" @text="Resolve {{this.selected.length}}" @onClick={{this.resolveSelected}} data-test-flespi-resolve-selected />
     {{/if}}
-    <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.changePage}} />
 </Map::Drawer::Toolbar>
 
-<div class="fleetops-scope-table flespi-events-table" data-test-flespi-events>
-    <Table
-        @rows={{this.alarms}}
-        @columns={{this.columns}}
-        @selectable={{this.canResolve}}
-        @canSelectAll={{this.canResolve}}
-        @onSetup={{fn (mut this.table)}}
-        @emptyStateComponent={{component
-            "table/empty-state"
-            variant="compact"
-            icon="triangle-exclamation"
-            title="No open alarms"
-            description="flespi messages show here as they arrive, named and ranked by the event rules in Settings › Flespi."
-        }}
-    />
+<div class="flespi-events">
+    <div class="fleetops-scope-table flespi-events-table" data-test-flespi-events>
+        <Table
+            @rows={{this.alarms}}
+            @columns={{this.columns}}
+            @selectable={{this.canResolve}}
+            @canSelectAll={{this.canResolve}}
+            @onSetup={{fn (mut this.table)}}
+            @emptyStateComponent={{component
+                "table/empty-state"
+                variant="compact"
+                icon="triangle-exclamation"
+                title="No open alarms"
+                description="flespi messages show here as they arrive, named and ranked by the event rules in Settings › Flespi."
+            }}
+        />
+    </div>
+    <div class="flespi-events-foot" data-test-flespi-events-foot>
+        <span class="flespi-events-foot-size">
+            <span aria-hidden="true">Per page</span>
+            <select class="form-select form-input form-input-sm" aria-label="Alarms per page" {{on "change" this.setLimit}}>
+                {{#each this.pageSizes as |size|}}
+                    <option value={{size}} selected={{eq size this.limit}}>{{size}}</option>
+                {{/each}}
+            </select>
+        </span>
+        <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.changePage}} />
+    </div>
 </div>
 
 {{#if this.openAlarm}}

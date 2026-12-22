@@ -54,8 +54,8 @@ export default {
             slug: 'flespi',
             id: 'flespi',
             permission: 'fleet-ops view device',
+            isVisibleFor: (device) => device?.provider === 'flespi',
         });
-        deviceTab.isVisibleFor = (device) => device?.provider === 'flespi';
         menuService.registerMenuItem('fleet-ops:component:device:details', deviceTab);
 
         // Fleet-Ops › Map › a vehicle's menu: its flespi devices and their commands, in the vehicle's sheet.
