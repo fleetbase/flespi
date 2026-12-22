@@ -2,6 +2,7 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
+use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Flespi\Adapters\Stream;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Http\Controllers\Controller;
@@ -10,6 +11,51 @@ use Illuminate\Http\Request;
 
 class FlespiController extends Controller
 {
+    use AuthorizesMethods;
+
+    public function __construct()
+    {
+        $this->authorizeMethods([
+            'getSettings'           => ['view telematics-settings', 'update telematics-settings'],
+            'saveSettings'          => 'update telematics-settings',
+            'resetPrimaryStreamUrl' => 'update telematics-settings',
+        ]);
+    }
+
+    /**
+     * What the console may know of the company's flespi token: whether one is set and its last
+     * four characters. The token itself never leaves the server.
+     */
+    public static function accessTokenState($accessToken): array
+    {
+        $accessToken = is_string($accessToken) ? trim($accessToken) : '';
+
+        return [
+            'accessTokenSet'  => $accessToken !== '',
+            'accessTokenHint' => $accessToken !== '' ? substr($accessToken, -4) : null,
+        ];
+    }
+
+    /**
+     * Saves the token the request gives. A request without one, or with an empty one, keeps
+     * the saved token, unless it asks to clear it with `clearAccessToken`.
+     */
+    protected function saveAccessToken(Request $request): ?string
+    {
+        $accessToken = $request->input('accessToken');
+
+        if ($request->boolean('clearAccessToken')) {
+            Setting::configureCompany('flespi.access_token', null);
+
+            return null;
+        }
+
+        if (is_string($accessToken) && trim($accessToken) !== '') {
+            Setting::configureCompany('flespi.access_token', trim($accessToken));
+        }
+
+        return Setting::lookupCompany('flespi.access_token');
+    }
     /**
      * Provides a welcome message along with the API version for the Flespi Integration API.
      *
@@ -64,7 +110,7 @@ class FlespiController extends Controller
         $deviceCommands = Setting::lookupCompany('flespi.device_commands', []);
 
         return response()->json([
-            'accessToken'     => $accessToken,
+            ...static::accessTokenState($accessToken),
             'streamName'      => $streamName,
             'streamUrl'       => $streamUrl,
             'stream'          => $stream,
@@ -89,7 +135,6 @@ class FlespiController extends Controller
         $defaultStreamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
         $streamUrl         = $request->input('streamUrl', $defaultStreamUrl);
         $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
-        $accessToken       = $request->input('accessToken');
         $eventSettings     = $request->inputArray('eventSettings');
         $deviceCommands    = $request->inputArray('deviceCommands');
         $filteredEvents    = $request->inputArray('filteredEvents');
@@ -100,21 +145,20 @@ class FlespiController extends Controller
         Setting::configureCompany('flespi.primary_stream', $streamName);
 
         // Save access token
-        Setting::configureCompany('flespi.access_token', $accessToken);
+        $accessToken = $this->saveAccessToken($request);
 
         // Update steam data
-        try {
-            $primaryStream = Stream::getPrimaryStream();
-        } catch (\Throwable $e) {
-            $error = $e->getMessage();
-        }
-
-        if ($primaryStream) {
-            $primaryStream->update([
-                'configuration' => [
-                    'uri' => $streamUrl,
-                ],
-            ]);
+        if ($accessToken) {
+            try {
+                $primaryStream = Stream::getPrimaryStream();
+                $primaryStream?->update([
+                    'configuration' => [
+                        'uri' => $streamUrl,
+                    ],
+                ]);
+            } catch (\Throwable $e) {
+                $error = $e->getMessage();
+            }
         }
 
         // save event settings
@@ -127,7 +171,7 @@ class FlespiController extends Controller
         Setting::configureCompany('flespi.device_commands', $deviceCommands);
 
         return response()->json([
-            'accessToken'      => $accessToken,
+            ...static::accessTokenState($accessToken),
             'streamName'       => $streamName,
             'streamUrl'        => $streamUrl,
             'stream'           => $primaryStream,
@@ -173,28 +217,25 @@ class FlespiController extends Controller
     {
         $defaultStreamUrl  = Utils::apiUrl('flespi/int/v1/streams/receiver');
         $streamName        = $request->input('streamName', config('flespi.primary_stream', Stream::PRIMARY_STREAM));
-        $accessToken       = $request->input('accessToken');
         $error             = null;
 
         // Save stream name
         Setting::configureCompany('flespi.primary_stream', $streamName);
 
         // Save access token
-        Setting::configureCompany('flespi.access_token', $accessToken);
+        $accessToken = $this->saveAccessToken($request);
 
         // Update steam data
-        try {
-            $primaryStream = Stream::getPrimaryStream();
-        } catch (\Throwable $e) {
-            $error = $e->getMessage();
-        }
-
-        if ($primaryStream) {
-            $primaryStream->update([
-                'configuration' => [
-                    'uri' => $defaultStreamUrl,
-                ],
-            ]);
+        if ($accessToken) {
+            try {
+                Stream::getPrimaryStream()?->update([
+                    'configuration' => [
+                        'uri' => $defaultStreamUrl,
+                    ],
+                ]);
+            } catch (\Throwable $e) {
+                $error = $e->getMessage();
+            }
         }
 
         return response()->json([

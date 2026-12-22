@@ -1,4 +1,4 @@
-<a href="javascript:;" {{on "click" this.onClick}} class="flex flex-row items-center text-{{this.severityColor}}-400">
-    <FaIcon @icon="triangle-exclamation" class="text-{{this.severityColor}}-400 mr-2" />
-    <span>{{@row.event}}</span>
-</a>
+<button type="button" class="flespi-alarm-cell" title="{{@row.name}} · {{this.severityName}}" {{on "click" this.onClick}}>
+    <span class="flespi-severity is-{{this.severity}}" aria-label={{this.severityName}}></span>
+    <span class="flespi-alarm-cell-name">{{@row.name}}</span>
+</button>

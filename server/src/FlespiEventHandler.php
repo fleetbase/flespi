@@ -2,7 +2,8 @@
 
 namespace Fleetbase\Flespi;
 
-use Fleetbase\FleetOps\Models\VehicleDevice;
+use Fleetbase\FleetOps\Models\Device;
+use Fleetbase\Flespi\Support\FlespiDevices;
 use Fleetbase\Flespi\Support\Utils;
 use Fleetbase\Support\NotificationRegistry;
 
@@ -28,11 +29,11 @@ class FlespiEventHandler
                 'name'         => 'Speed Alarm',
                 'description'  => 'Notification when vehicle speed alarm triggered',
                 'package'      => 'flespi',
-                'getEventName' => function (VehicleDevice $device) {
-                    return $device->device_name . ' Speed Alarm Triggered!';
+                'getEventName' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' Speed Alarm Triggered!';
                 },
-                'getMessage' => function (VehicleDevice $device) {
-                    return $device->device_name . ' has triggered the speed alarm for ' . $device->vehicle->displayName;
+                'getMessage' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' has triggered the speed alarm for ' . FlespiDevices::vehicleName(FlespiDevices::vehicle($device));
                 },
                 'onEvent' => function (array $event) {
                     return (bool) Utils::getFlespiEventProperty($event, 'speed.alarm.status') === true;
@@ -42,11 +43,11 @@ class FlespiEventHandler
                 'name'         => 'Panic Alarm',
                 'description'  => 'Notification when vehicle panic alarm triggered',
                 'package'      => 'flespi',
-                'getEventName' => function (VehicleDevice $device) {
-                    return $device->device_name . ' Panic Alarm Triggered!';
+                'getEventName' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' Panic Alarm Triggered!';
                 },
-                'getMessage' => function (VehicleDevice $device) {
-                    return $device->device_name . ' has triggered the panic alarm for ' . $device->vehicle->displayName;
+                'getMessage' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' has triggered the panic alarm for ' . FlespiDevices::vehicleName(FlespiDevices::vehicle($device));
                 },
                 'onEvent' => function (array $event) {
                     return (bool) Utils::getFlespiEventProperty($event, 'alarm.event') === true;
@@ -56,25 +57,25 @@ class FlespiEventHandler
                 'name'         => 'Harsh Driving Warning',
                 'description'  => 'Notification when vehicle device has detected harsh driving',
                 'package'      => 'flespi',
-                'getEventName' => function (VehicleDevice $device) {
-                    return $device->device_name . ' Detected Harsh Driving';
+                'getEventName' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' Detected Harsh Driving';
                 },
-                'getMessage' => function (VehicleDevice $device, $event) {
+                'getMessage' => function (Device $device, $event) {
                     $harshAcceleration = (bool) Utils::getFlespiEventProperty($event, 'harsh.acceleration.event');
                     $harshBraking      = (bool) Utils::getFlespiEventProperty($event, 'harsh.braking.event');
                     $harshCornering    = (bool) Utils::getFlespiEventProperty($event, 'harsh.cornering.event');
-                    $message           = [$device->device_name . ' has detected harsh driving for ' . $device->vehicle->displayName . '.'];
+                    $message           = [FlespiDevices::name($device) . ' has detected harsh driving for ' . FlespiDevices::vehicleName(FlespiDevices::vehicle($device)) . '.'];
 
                     if ($harshAcceleration) {
-                        $message[] = $device->vehicle->displayName . ' has accelerated harshly.';
+                        $message[] = FlespiDevices::vehicleName(FlespiDevices::vehicle($device)) . ' has accelerated harshly.';
                     }
 
                     if ($harshBraking) {
-                        $message[] = $device->vehicle->displayName . ' has braked harshly.';
+                        $message[] = FlespiDevices::vehicleName(FlespiDevices::vehicle($device)) . ' has braked harshly.';
                     }
 
                     if ($harshCornering) {
-                        $message[] = $device->vehicle->displayName . ' has turned a corner harshly.';
+                        $message[] = FlespiDevices::vehicleName(FlespiDevices::vehicle($device)) . ' has turned a corner harshly.';
                     }
 
                     return implode("\n", $message);
@@ -91,11 +92,11 @@ class FlespiEventHandler
                 'name'         => 'Position Reported',
                 'description'  => 'Notification when vehicle position has changed',
                 'package'      => 'flespi',
-                'getEventName' => function (VehicleDevice $device) {
-                    return $device->device_name . ' Reported Vehicle Position';
+                'getEventName' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' Reported Vehicle Position';
                 },
-                'getMessage' => function (VehicleDevice $device) {
-                    return $device->device_name . ' has reported a new position for the vehicle ' . $device->vehicle->displayName;
+                'getMessage' => function (Device $device) {
+                    return FlespiDevices::name($device) . ' has reported a new position for the vehicle ' . FlespiDevices::vehicleName(FlespiDevices::vehicle($device));
                 },
                 'onEvent' => function (array $event) {
                     $latitude  = Utils::getFlespiEventProperty($event, 'position.latitude');
@@ -111,9 +112,9 @@ class FlespiEventHandler
      * Handles an incoming event.
      *
      * @param array         $event  the event data
-     * @param VehicleDevice $device the device related to the event
+     * @param Device $device the device related to the event
      */
-    public static function handle(array $event, VehicleDevice $device): void
+    public static function handle(array $event, Device $device): void
     {
         foreach (static::$events as $eventDefinition) {
             if (isset($eventDefinition['onEvent']) && is_callable($eventDefinition['onEvent'])) {

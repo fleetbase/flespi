@@ -275,6 +275,7 @@ class Stream extends FlespiAdapter
                 'name'        => $streamName,
             ]);
         } catch (\Exception $e) {
+            $stream = null;
             // If there is an exception when creating the primary stream
             $error = $e->getMessage();
 
@@ -284,6 +285,10 @@ class Stream extends FlespiAdapter
                 $allStreams = static::all();
                 $stream     = $allStreams->first();
             }
+        }
+
+        if (!$stream) {
+            return null;
         }
 
         // Assign the device
@@ -299,13 +304,12 @@ class Stream extends FlespiAdapter
             // Check if device has this stream assigned
             $isAssignedAlready = Device::hasStream($deviceId, $stream->id);
 
-            // If device is not assigned to stream, assign it
-            if (!$isAssignedAlready) {
+            // Only a device on the stream can leave it
+            if ($isAssignedAlready) {
                 return $stream->deleteDevice($deviceId);
             }
-
-            // Return assignment immitation
-            return [];
         }
+
+        return [];
     }
 }

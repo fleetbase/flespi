@@ -2,6 +2,7 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
+use Fleetbase\FleetOps\Traits\AuthorizesMethods;
 use Fleetbase\Flespi\Adapters\Device;
 use Fleetbase\Flespi\Resources\Command;
 use Fleetbase\Http\Controllers\Controller;
@@ -9,6 +10,23 @@ use Illuminate\Http\Request;
 
 class DeviceController extends Controller
 {
+    use AuthorizesMethods;
+
+    public function __construct()
+    {
+        $this->authorizeMethods([
+            'create'               => 'create device',
+            'list'                 => ['list device', 'view device'],
+            'get'                  => 'view device',
+            'update'               => 'update device',
+            'delete'               => 'delete device',
+            'messages'             => 'view device',
+            'commands'             => 'view device',
+            'commandsByDeviceType' => 'view device',
+            'sendCommand'          => 'update device',
+        ]);
+    }
+
     public function create(Request $request)
     {
         $data = $request->all();

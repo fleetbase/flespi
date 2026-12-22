@@ -1,93 +1,132 @@
-<div class="flex flex-row items-center justify-between px-5 py-2 border-b border-gray-200 dark:border-gray-700">
-    <div class="flex flex-row items-center">
-        <label>
-            <Input @value={{this.query}} {{on "input" this.performSearch}} @type="text" class="form-input form-input-sm w-60" placeholder="Filter events by keyword..." />
-        </label>
-        <div class="ml-2">
-            <DropdownButton @text="Filter" @icon="filter" @size="xs">
-                <div class="filters-dropdown-container max-w-500px">
-                    <div class="filters-dropdown-header">
-                        <h4>{{or @dropdownHeaderText "Filters"}}</h4>
-                    </div>
-                    <div class="filters-dropdown-body">
-                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 w-full mb-4">
-                            <div class="fleetbase-power-select dark:text-white">
-                                <PowerSelect
-                                    @renderInPlace={{true}}
-                                    @searchEnabled={{true}}
-                                    @selected={{this.filterCode}}
-                                    @onChange={{fn this.onFilterChange "code"}}
-                                    @options={{this.filterableCodes}}
-                                    @allowClear={{true}}
-                                    @triggerClass="form-select form-input"
-                                    @placeholder="Filter by code..."
-                                    as |code|
-                                >
-                                    {{code}}
-                                </PowerSelect>
-                            </div>
-                            <ModelSelect
-                                @modelName="vehicle"
-                                @selectedModel={{this.filterVehicle}}
-                                @placeholder="Filter by vehicle..."
-                                @triggerClass="form-select form-input"
-                                @infiniteScroll={{false}}
-                                @renderInPlace={{true}}
-                                @allowClear={{true}}
-                                @onChange={{this.setVehicleFilter}}
-                                @onChangeId={{fn this.onFilterChange "vehicle"}}
-                                as |vehicle|
-                            >
-                                {{vehicle.display_name}}
-                            </ModelSelect>
-                            <DatePicker
-                                @value={{@value}}
-                                @onSelect={{this.setCreatedAtFilter}}
-                                @placeholder="Filter by event date..."
-                                @range={{true}}
-                                @toggleSelected={{false}}
-                                @autoClose={{true}}
-                                class="filter-date-input form-input-sm w-full flex-1"
-                            />
-                        </div>
-                    </div>
-                </div>
-            </DropdownButton>
+{{! Map › Scope › Flespi Events. Filters go in the Scope header; sheets go on the canvas, outside the drawer's blurred panel. }}
+<Map::Drawer::Toolbar data-test-flespi-events-tools>
+    <input type="search" class="form-input form-input-sm w-48" placeholder="Search alarms" aria-label="Search alarms" value={{this.query}} {{on "input" (perform this.search)}} />
+    <div class="fleetbase-power-select w-40">
+        <PowerSelect
+            @searchEnabled={{true}}
+            @selected={{this.code}}
+            @options={{this.codes}}
+            @onChange={{this.setCode}}
+            @allowClear={{true}}
+            @triggerClass="form-select form-input form-input-sm"
+            @placeholder="Any code"
+            as |code|
+        >
+            {{code}}
+        </PowerSelect>
+    </div>
+    <div class="fleetbase-power-select w-44">
+        <PowerSelect
+            @searchEnabled={{true}}
+            @searchField="name"
+            @selected={{this.vehicle}}
+            @options={{this.vehicles}}
+            @onChange={{this.setVehicle}}
+            @allowClear={{true}}
+            @triggerClass="form-select form-input form-input-sm"
+            @placeholder="Any vehicle"
+            as |vehicle|
+        >
+            {{vehicle.name}}
+        </PowerSelect>
+    </div>
+    <div class="w-48">
+        <DatePicker @range={{true}} @autoClose={{true}} @onSelect={{this.setCreatedAt}} @placeholder="Any date" class="w-full form-input form-input-sm" />
+    </div>
+    <select class="form-select form-input form-input-sm w-20" aria-label="Alarms per page" {{on "change" this.setLimit}}>
+        {{#each this.pageSizes as |size|}}
+            <option value={{size}} selected={{eq size this.limit}}>{{size}}</option>
+        {{/each}}
+    </select>
+    {{#if this.load.isRunning}}
+        <Spinner />
+    {{/if}}
+    {{#if (and this.canResolve this.selected.length)}}
+        <Button @type="primary" @size="xs" @icon="check" @text="Resolve {{this.selected.length}}" @onClick={{this.resolveSelected}} data-test-flespi-resolve-selected />
+    {{/if}}
+    <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.changePage}} />
+</Map::Drawer::Toolbar>
 
-        </div>
-        <div class="ml-2 mr-2">
-            <DropdownButton @icon="arrow-down-short-wide" @size="xs" as |dd|>
-                <div class="next-dd-menu is-open">
-                    <div class="px-1">
-                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 50)}}>
-                            <span>50</span>
-                        </a>
-                    </div>
-                    <div class="px-1">
-                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 100)}}>
-                            <span>100</span>
-                        </a>
-                    </div>
-                    <div class="px-1">
-                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 150)}}>
-                            <span>150</span>
-                        </a>
-                    </div>
-                    <div class="px-1">
-                        <a href="unsafe:javascript:;" class="next-dd-item" {{on "click" (dropdown-fn dd this.onLimitChange 200)}}>
-                            <span>200</span>
-                        </a>
-                    </div>
-                </div>
-            </DropdownButton>
-        </div>
-    </div>
-    <div class="flex flex-row items-center">
-        {{#if (safe-has this.table "selectedRows")}}
-            <Button @type="primary" @icon="check" @size="sm" @text="Resolve Events" @onClick={{fn this.resolveEvents this.table.selectedRows}} @wrapperClass="mr-2" />
-        {{/if}}
-        <Pagination @meta={{this.meta}} @currentPage={{this.page}} @onPageChange={{this.onPageChange}} @metaInfoClass="mr-2" />
-    </div>
+<div class="fleetops-scope-table flespi-events-table" data-test-flespi-events>
+    <Table
+        @rows={{this.alarms}}
+        @columns={{this.columns}}
+        @selectable={{this.canResolve}}
+        @canSelectAll={{this.canResolve}}
+        @onSetup={{fn (mut this.table)}}
+        @emptyStateComponent={{component
+            "table/empty-state"
+            variant="compact"
+            icon="triangle-exclamation"
+            title="No open alarms"
+            description="flespi messages show here as they arrive, named and ranked by the event rules in Settings › Flespi."
+        }}
+    />
 </div>
 
-<Table @selectable={{true}} @canSelectAll={{true}} @rows={{this.events}} @columns={{this.columns}} @onSetup={{fn (mut this.table)}} />Ø
+{{#if this.openAlarm}}
+    {{#in-element this.sheetHost insertBefore=null}}
+        <Sheet @title={{this.openAlarm.name}} @width="md" @onClose={{this.closeAlarm}} class="flespi-alarm-sheet" data-test-flespi-alarm-sheet>
+            <:body>
+                <div class="fb-settings-page-column is-sheet">
+                    <Settings::Section>
+                        <Settings::Row @label="Severity">
+                            <span class="flespi-severity is-{{or this.openAlarm.severity 0}}">{{or this.openAlarm.severity "None"}}</span>
+                        </Settings::Row>
+                        <Settings::Row @label="Vehicle"><span class="fb-settings-value">{{or this.openAlarm.vehicleName "—"}}</span></Settings::Row>
+                        <Settings::Row @label="Device"><span class="fb-settings-value">{{or this.openAlarm.deviceName "—"}}</span></Settings::Row>
+                        <Settings::Row @label="Code"><span class="fb-settings-value flespi-mono">{{or this.openAlarm.code "—"}}</span></Settings::Row>
+                        <Settings::Row @label="When"><span class="fb-settings-value">{{or this.openAlarm.time "—"}}</span></Settings::Row>
+                        {{#if this.openAlarm.speedText}}
+                            <Settings::Row @label="Speed"><span class="fb-settings-value">{{this.openAlarm.speedText}}</span></Settings::Row>
+                        {{/if}}
+                        {{#if this.openRules.length}}
+                            <Settings::Row @label="Matched rules" @stacked={{true}}>
+                                {{#each this.openRules as |rule|}}
+                                    <span class="fb-settings-tag flespi-mono">{{rule}}</span>
+                                {{/each}}
+                            </Settings::Row>
+                        {{/if}}
+                    </Settings::Section>
+                    {{#each this.openReadings as |group|}}
+                        <Settings::Section @title={{group.name}} @count={{group.readings.length}}>
+                            {{#each group.readings as |reading|}}
+                                <Settings::Row @label={{reading.name}}>
+                                    <span class="fb-settings-value flespi-mono flespi-reading" title={{reading.value}}>{{reading.value}}</span>
+                                </Settings::Row>
+                            {{/each}}
+                        </Settings::Section>
+                    {{/each}}
+                </div>
+            </:body>
+            <:footer>
+                {{#if this.openAlarm.hasPosition}}
+                    <Button @size="sm" @icon="location-dot" @text="Show on map" @onClick={{fn this.showOnMap this.openAlarm}} @wrapperClass="mr-auto" />
+                {{/if}}
+                {{#if this.canResolve}}
+                    <Button @size="sm" @type="primary" @icon="check" @text="Resolve" @onClick={{fn this.resolveOne this.openAlarm}} data-test-flespi-alarm-resolve />
+                {{/if}}
+            </:footer>
+        </Sheet>
+    {{/in-element}}
+{{/if}}
+
+{{#if this.resolving}}
+    {{#in-element this.sheetHost insertBefore=null}}
+        <Sheet @title={{this.resolveTitle}} @width="sm" @onClose={{this.closeResolve}} class="flespi-resolve-sheet" data-test-flespi-resolve-sheet>
+            <:body>
+                <div class="fb-settings-page-column is-sheet">
+                    <Settings::Section @tip="Resolved alarms leave this list. The note is kept with each of them.">
+                        <Settings::Row @label="Note" @sub="Optional: what was done" @stacked={{true}} @for="flespi-resolve-note">
+                            <textarea id="flespi-resolve-note" class="form-input" rows="4" value={{this.comment}} {{on "input" this.setComment}} data-test-flespi-resolve-note></textarea>
+                        </Settings::Row>
+                    </Settings::Section>
+                </div>
+            </:body>
+            <:footer>
+                <Button @size="sm" @text="Cancel" @onClick={{this.closeResolve}} />
+                <Button @size="sm" @type="primary" @icon="check" @text="Resolve" @isLoading={{this.resolve.isRunning}} @onClick={{perform this.resolve}} data-test-flespi-resolve-confirm />
+            </:footer>
+        </Sheet>
+    {{/in-element}}
+{{/if}}

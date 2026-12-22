@@ -1,152 +1,374 @@
-<div class="space-y-4">
-    {{#if this.error}}
-        <div class="rounded-lg px-3 py-2 flex items-center text-red-100 bg-red-700 border border-red-500">
-            <FaIcon @icon="triangle-exclamation" @size="sm" class="mr-2" />
-            <div class="text-sm">{{humanize this.error}}</div>
+{{! Fleet-Ops › Settings › Flespi. Saved from the console's settings bar; a rule or a command is edited in a sheet and joins the changes when applied. }}
+<Settings::Page @title="Flespi" @isLoading={{not this.loaded}} @loadingLabel="Loading flespi settings" class="flespi-settings" data-test-flespi-settings ...attributes>
+    {{#if this.loadFailed}}
+        <div class="fb-settings-notice is-danger" role="alert" data-test-flespi-load-failed>
+            <FaIcon @icon="circle-exclamation" />
+            <span class="fb-settings-notice-text">The flespi settings could not be loaded.</span>
+            <Button @size="xs" @text="Try again" @onClick={{perform this.load}} @isLoading={{this.load.isRunning}} />
         </div>
-    {{/if}}
-    <ContentPanel @title="Flespi Config" @open={{true}} @wrapperClass="bordered-classic">
-        <InputGroup @name="Access Token" @helpText="Your Flespi API Access Token.">
-            {{! template-lint-disable require-input-label }}
-            <Input @value={{this.accessToken}} placeholder="Flespi Access Token" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
-        </InputGroup>
-        <InputGroup @name="Primary Stream Name" @helpText="Set the name of the stream you have configured in Flespi.">
-            {{! template-lint-disable require-input-label }}
-            <Input @value={{this.streamName}} placeholder="Your Flespi stream Name" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
-        </InputGroup>
-        <InputGroup @name="Primary Stream URL" @helpText="Set the default callback URL for the primary stream.">
-            {{! template-lint-disable require-input-label }}
-            <Input @value={{this.streamUrl}} placeholder="Set the primary stream URL" class="form-input form-input-sm w-full" disabled={{this.getFlespiOptions.isRunning}} />
-            <Button @size="xs" @text="Reset Stream URL" @icon="arrows-rotate" @onClick={{perform this.resetPrimaryStreamUrl}} @isLoading={{this.resetPrimaryStreamUrl.isRunning}} @wrapperClass="mt-2" />
-        </InputGroup>
-    </ContentPanel>
+    {{else}}
+        <Settings::Draft @changes={{this.changes}} @onSave={{perform this.save}} @onDiscard={{this.discard}} />
 
-    <ContentPanel @title="Flespi Events Config" @open={{true}} @wrapperClass="bordered-classic">
-        <Button @text="Configure an event" @icon="plus" @onClick={{this.createEventConfig}} />
-        <div class="space-y-2 {{if this.eventSettings 'mt-4'}}">
-            {{#each this.eventSettings as |event index|}}
-                <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
-                    <div class="flex justify-end flex-1 mb-2">
-                        <Button @type="danger" @size="xs" @helpText="Remove event configuration" @icon="trash" @onClick={{fn this.removeEventConfig index}} />
+        {{#if this.error}}
+            <div class="fb-settings-notice is-warning" role="status" data-test-flespi-error>
+                <FaIcon @icon="triangle-exclamation" />
+                <span class="fb-settings-notice-text">flespi answered: {{this.error}}</span>
+            </div>
+        {{/if}}
+
+        <Settings::Section
+            @title="Connection"
+            @tip="The flespi account this organization's devices are in. Fleet-Ops listens to it through one flespi stream, which sends every device message to this console."
+            data-test-flespi-connection
+        >
+            <Settings::Row @label="Access token" @sub={{this.tokenSub}} @for="flespi-access-token">
+                <input
+                    id="flespi-access-token"
+                    type="password"
+                    class="form-input flespi-mono"
+                    autocomplete="off"
+                    spellcheck="false"
+                    value={{this.accessToken}}
+                    placeholder={{this.tokenPlaceholder}}
+                    disabled={{not this.canEdit}}
+                    {{on "input" this.setAccessToken}}
+                    data-test-flespi-token
+                />
+                {{#if this.accessTokenSet}}
+                    <Button
+                        @size="xs"
+                        @icon={{if this.clearAccessToken "rotate-left" "trash"}}
+                        @text={{if this.clearAccessToken "Keep" "Remove"}}
+                        @onClick={{this.toggleClearAccessToken}}
+                        @disabled={{not this.canEdit}}
+                        data-settings-edit
+                        data-test-flespi-token-clear
+                    />
+                {{/if}}
+            </Settings::Row>
+            <Settings::Row @label="Stream name" @sub="The flespi stream that sends to this console" @for="flespi-stream-name">
+                <input
+                    id="flespi-stream-name"
+                    type="text"
+                    class="form-input"
+                    value={{this.streamName}}
+                    placeholder="fleetbase"
+                    disabled={{not this.canEdit}}
+                    {{on "input" (fn this.setText "streamName")}}
+                    data-test-flespi-stream-name
+                />
+            </Settings::Row>
+            <Settings::Row
+                @label="Stream URL"
+                @sub="Where the stream sends device messages"
+                @tip="Reset points the stream back at this console's receiver, saving the stream name first."
+                @stacked={{true}}
+                @for="flespi-stream-url"
+            >
+                <input
+                    id="flespi-stream-url"
+                    type="url"
+                    class="form-input flespi-mono"
+                    value={{this.streamUrl}}
+                    disabled={{not this.canEdit}}
+                    {{on "input" (fn this.setText "streamUrl")}}
+                    data-test-flespi-stream-url
+                />
+                <Button
+                    @size="xs"
+                    @icon="arrows-rotate"
+                    @text="Reset"
+                    @onClick={{perform this.resetPrimaryStreamUrl}}
+                    @isLoading={{this.resetPrimaryStreamUrl.isRunning}}
+                    @disabled={{or (not this.canEdit) (not this.accessTokenSet)}}
+                    data-settings-edit
+                    data-test-flespi-stream-reset
+                />
+            </Settings::Row>
+        </Settings::Section>
+
+        <Settings::Section
+            @title="Event rules"
+            @tip="A rule names and ranks the device messages it matches. Matched messages show as alarms in the map's Flespi Events tab with the rule's severity, under the rule's names; the last rule that matches sets the severity."
+            @count={{this.eventSettings.length}}
+            data-test-flespi-rules
+        >
+            <:actions>
+                {{#if this.canEdit}}
+                    <Button @size="xs" @icon="plus" @text="Add rule" @onClick={{this.addRule}} data-test-flespi-rule-add />
+                {{/if}}
+            </:actions>
+            <:default>
+                {{#if this.ruleRows.length}}
+                    <div class="fb-settings-table-scroll">
+                        <table class="fb-settings-table flespi-settings-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">When</th>
+                                    <th scope="col">Equals</th>
+                                    <th scope="col">Severity</th>
+                                    <th scope="col">Shown as</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.ruleRows as |row|}}
+                                    {{! The whole row opens the rule; its first cell's button is the way in from the keyboard. }}
+                                    {{! template-lint-disable no-invalid-interactive }}
+                                    <tr
+                                        class="{{if this.canEdit 'is-clickable'}} {{if (eq row.index this.ruleIndex) 'is-active'}}"
+                                        data-test-flespi-rule={{row.index}}
+                                        {{on "click" (fn this.editRule row)}}
+                                    >
+                                        <td class="is-strong flespi-mono" title={{row.key}}>
+                                            {{#if this.canEdit}}
+                                                <button type="button" class="flespi-row-open" aria-label="Edit rule {{row.key}}">{{or row.key "—"}}</button>
+                                            {{else}}
+                                                {{or row.key "—"}}
+                                            {{/if}}
+                                        </td>
+                                        <td class="flespi-mono" title={{row.value}}>{{if row.value row.value "—"}}</td>
+                                        <td>
+                                            {{#if row.severity}}
+                                                <span class="flespi-severity is-{{row.rule.severity}}">{{row.severity}}</span>
+                                            {{else}}
+                                                <span class="fb-settings-muted">—</span>
+                                            {{/if}}
+                                        </td>
+                                        <td title={{row.name}}>
+                                            {{#if row.name}}{{row.name}}{{else}}<span class="fb-settings-muted">Its code</span>{{/if}}
+                                        </td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
                     </div>
-                    <div class="grid grid-cols-5 gap-1 border border-gray-200 dark:border-gray-700 rounded-md px-4 py-1">
-                        <div class="col-span-5">
-                            <strong class="font-semibold">Matcher</strong>
-                        </div>
-                        <InputGroup @name="Select Property" @wrapperClass="col-span-2">
-                            <div class="fleetbase-power-select dark:text-white">
+                {{else}}
+                    <div class="fb-settings-empty">No rules yet: alarms show under their flespi code, with no severity.</div>
+                {{/if}}
+            </:default>
+        </Settings::Section>
+
+        <Settings::Section
+            @title="Events to keep"
+            @tip="The flespi event codes this console stores. Messages with other codes are dropped when they arrive. Leave it empty to keep every message."
+            @count={{this.filteredEvents.length}}
+            data-test-flespi-filter
+        >
+            <Settings::Row @label="Event codes" @sub={{if this.filteredEvents.length "Only these are kept" "Every message is kept"}} @stacked={{true}}>
+                <TagInput
+                    class="form-input flespi-tag-input"
+                    @placeholder="Add a code, then press Enter"
+                    @allowSpacesInTags={{false}}
+                    @readOnly={{not this.canEdit}}
+                    @tags={{this.filteredEvents}}
+                    @addTag={{this.addEvent}}
+                    @removeTagAtIndex={{this.removeEvent}}
+                    as |code|
+                >
+                    {{code}}
+                </TagInput>
+            </Settings::Row>
+        </Settings::Section>
+
+        <Settings::Section
+            @title="Commands"
+            @tip="Commands a dispatcher can send to a flespi device, from the vehicle's map menu or the device. Each is the flespi command name and its JSON properties."
+            @count={{this.deviceCommands.length}}
+            data-test-flespi-commands
+        >
+            <:actions>
+                {{#if this.canEdit}}
+                    <Button @size="xs" @icon="plus" @text="Add command" @onClick={{this.addCommand}} data-test-flespi-command-add />
+                {{/if}}
+            </:actions>
+            <:default>
+                {{#if this.commandRows.length}}
+                    <div class="fb-settings-table-scroll">
+                        <table class="fb-settings-table flespi-settings-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Command</th>
+                                    <th scope="col">Device</th>
+                                    <th scope="col">Properties</th>
+                                    <th scope="col">Waits for reply</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#each this.commandRows as |row|}}
+                                    {{! template-lint-disable no-invalid-interactive }}
+                                    <tr
+                                        class="{{if this.canEdit 'is-clickable'}} {{if (eq row.index this.commandIndex) 'is-active'}}"
+                                        data-test-flespi-command={{row.index}}
+                                        {{on "click" (fn this.editCommand row)}}
+                                    >
+                                        <td class="is-strong flespi-mono" title={{row.command.name}}>
+                                            {{#if this.canEdit}}
+                                                <button type="button" class="flespi-row-open" aria-label="Edit command {{row.command.name}}">{{row.command.name}}</button>
+                                            {{else}}
+                                                {{row.command.name}}
+                                            {{/if}}
+                                        </td>
+                                        <td title={{row.device}}>{{or row.device "—"}}</td>
+                                        <td class="flespi-mono" title={{row.command.payload}}>{{if row.command.payload row.command.payload "—"}}</td>
+                                        <td>{{if row.command.wait_ack "Yes" "No"}}</td>
+                                    </tr>
+                                {{/each}}
+                            </tbody>
+                        </table>
+                    </div>
+                {{else}}
+                    <div class="fb-settings-empty">No commands yet.</div>
+                {{/if}}
+            </:default>
+        </Settings::Section>
+    {{/if}}
+</Settings::Page>
+
+{{#if this.ruleDraft}}
+    <Sheet @title={{this.ruleTitle}} @width="md" @onClose={{this.closeRule}} class="flespi-settings-sheet" data-settings-ignore data-test-flespi-rule-sheet>
+        <:body>
+            <div class="fb-settings-page-column is-sheet">
+                <Settings::Section @title="Matches" @tip="A device message matches when its property has exactly this value. true and false match switches.">
+                    <Settings::Row @label="Property" @stacked={{true}}>
+                        {{#if this.eventProperties.length}}
+                            <div class="fleetbase-power-select w-full">
                                 <PowerSelect
                                     @renderInPlace={{true}}
                                     @searchEnabled={{true}}
-                                    @selected={{event.matcher.key}}
-                                    @onChange={{fn this.updateObjectProperty event "matcher.key"}}
+                                    @selected={{this.ruleDraft.matcher.key}}
+                                    @onChange={{this.setRuleKey}}
                                     @options={{this.eventProperties}}
                                     @allowClear={{true}}
                                     @triggerClass="form-select form-input"
-                                    @placeholder="Select property..."
-                                    as |prop|
+                                    @placeholder="Choose a property"
+                                    data-test-flespi-rule-key
+                                    as |property|
                                 >
-                                    {{prop}}
+                                    <span class="flespi-mono">{{property}}</span>
                                 </PowerSelect>
                             </div>
-                        </InputGroup>
-                        <div class="flex items-center justify-center">
-                            <span class="font-2xl font-bold">=</span>
-                        </div>
-                        <InputGroup @name="Value" @value={{event.matcher.value}} @wrapperClass="col-span-2" />
-                        <InputGroup @name="Severity" @wrapperClass="col-span-2">
-                            <Select
-                                @options={{this.eventSeverityOptions}}
-                                @value={{event.severity}}
-                                @onSelect={{fn this.updateObjectProperty event "severity"}}
-                                @placeholder="Select event severity"
-                                class="w-full"
+                        {{else}}
+                            <input
+                                type="text"
+                                class="form-input flespi-mono"
+                                aria-label="Property"
+                                value={{this.ruleDraft.matcher.key}}
+                                placeholder="alarm.event.trigger"
+                                {{on "input" this.typeRuleKey}}
+                                data-test-flespi-rule-key
                             />
-                        </InputGroup>
-                    </div>
-                    <div class="col-span-5">
-                        <div class="flex justify-end flex-1 my-2">
-                            <Button @size="xs" @text="Add Alias" @icon="plus" @onClick={{fn this.addEventAlias event}} />
-                        </div>
-                        <div class="space-y-2">
-                            {{#each event.aliases as |alias|}}
-                                <div class="grid grid-cols-2 gap-2">
-                                    <InputGroup @name="Select Property">
-                                        <div class="fleetbase-power-select dark:text-white">
-                                            <PowerSelect
-                                                @renderInPlace={{true}}
-                                                @searchEnabled={{true}}
-                                                @selected={{alias.property}}
-                                                @onChange={{fn this.updateObjectProperty alias "property"}}
-                                                @options={{this.eventProperties}}
-                                                @allowClear={{true}}
-                                                @triggerClass="form-select form-input"
-                                                @placeholder="Select property..."
-                                                as |prop|
-                                            >
-                                                {{prop}}
-                                            </PowerSelect>
-                                        </div>
-                                    </InputGroup>
-                                    <div class="flex flex-row items-center">
-                                        <InputGroup @name="Alias Value" @value={{alias.value}} @wrapperClass="flex-1 mr-2" />
-                                        <Button @type="danger" @size="xs" @helpText="Remove event alias" @icon="trash" @onClick={{fn this.removeEventAlias event alias}} />
-                                    </div>
-                                </div>
+                        {{/if}}
+                    </Settings::Row>
+                    <Settings::Row @label="Equals" @for="flespi-rule-value">
+                        <input
+                            id="flespi-rule-value"
+                            type="text"
+                            class="form-input flespi-mono"
+                            value={{this.ruleDraft.matcher.value}}
+                            placeholder="true"
+                            {{on "input" this.setRuleValue}}
+                            data-test-flespi-rule-value
+                        />
+                    </Settings::Row>
+                    <Settings::Row @label="Severity" @sub="How urgent the alarm is" @for="flespi-rule-severity">
+                        <select id="flespi-rule-severity" class="form-select form-input" {{on "change" this.setRuleSeverity}} data-test-flespi-rule-severity>
+                            <option value="" selected={{not this.ruleDraft.severity}}>None</option>
+                            {{#each this.severities as |severity|}}
+                                <option value={{severity.value}} selected={{eq (concat this.ruleDraft.severity) severity.value}}>{{severity.label}}</option>
                             {{/each}}
-                        </div>
-                    </div>
-                </div>
-            {{else}}
-                <div class="flex items-center justify-center h-12">
-                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No events configured</h3>
-                </div>
-            {{/each}}
-        </div>
-    </ContentPanel>
+                        </select>
+                    </Settings::Row>
+                </Settings::Section>
 
-    <ContentPanel @title="Flespi Event Filter Config" @open={{true}} @wrapperClass="bordered-classic">
-        <InputGroup @name="Event Config">
-            <TagInput
-                class="form-input"
-                @placeholder="Add the events you only want to receive"
-                @value={{this.filteredEvents}}
-                @allowSpacesInTags={{false}}
-                @tags={{this.filteredEvents}}
-                @addTag={{this.addEvent}}
-                @removeTagAtIndex={{this.removeEvent}}
-                as |event|
-            >
-                {{event}}
-            </TagInput>
-        </InputGroup>
-    </ContentPanel>
-    <ContentPanel @title="Flespi Device Commands" @open={{true}} @wrapperClass="bordered-classic">
-        <Button @text="Create a new command" @icon="plus" @onClick={{this.createDeviceCommand}} />
-        <div class="space-y-2 {{if this.deviceCommands 'mt-4'}}">
-            {{#each this.deviceCommands as |command index|}}
-                <div class="border border-gray-200 dark:border-gray-700 rounded-md px-4 py-2">
-                    <div class="flex justify-end flex-1 mb-2">
-                        <Button @type="danger" @text="Remove command" @icon="trash" @onClick={{fn this.removeDeviceCommand index}} />
-                    </div>
-                    <InputGroup @name="Select Device">
-                        <FlespiDeviceSelect @onDeviceSelected={{fn this.setCommandDevice command}} class="w-full form-input form-select form-datalist" @value={{command.device}} />
-                    </InputGroup>
-                    <InputGroup @name="Command Name" @value={{command.name}} @disabled={{not command.device_id}} />
-                    <InputGroup @name="Command Payload" @value={{command.payload}} @disabled={{not command.device_id}} />
-                    <InputGroup @wrapperClass="mb-0" @disabled={{not command.device_id}}>
-                        <Checkbox @value={{command.wait_ack}} @label="Wait ACK" @onToggle={{fn (mut command.wait_ack)}} @disabled={{not command.device_id}} />
-                    </InputGroup>
-                </div>
-            {{else}}
-                <div class="flex items-center justify-center h-12">
-                    <h3 class="text-gray-300 dark:text-gray-700 italic text-base">No commands configured</h3>
-                </div>
-            {{/each}}
-        </div>
-    </ContentPanel>
-    <EmberWormhole @to="next-view-section-subheader-actions">
-        <Button @type="primary" @icon="save" @text="Save Changes" @onClick={{perform this.save}} @disabled={{this.getFlespiOptions.isRunning}} @isLoading={{this.save.isRunning}} />
-    </EmberWormhole>
-</div>
-<Spacer @height="300px" />
+                <Settings::Section
+                    @title="Shown as"
+                    @tip="Names for the alarm. Each name is set on a property of the alarm, and the alarm shows under the names joined; without names it shows under its flespi code."
+                    @count={{this.ruleDraft.aliases.length}}
+                >
+                    <:actions>
+                        <Button @size="xs" @icon="plus" @text="Add name" @onClick={{this.addAlias}} data-test-flespi-alias-add />
+                    </:actions>
+                    <:default>
+                        {{#each this.ruleDraft.aliases as |alias index|}}
+                            <div class="flespi-alias" data-test-flespi-alias={{index}}>
+                                <input type="text" class="form-input" aria-label="Name" value={{alias.value}} placeholder="Harsh braking" {{on "input" (fn this.setAlias index "value")}} />
+                                <input
+                                    type="text"
+                                    class="form-input flespi-mono"
+                                    aria-label="Set on property"
+                                    list="flespi-event-properties"
+                                    value={{alias.property}}
+                                    placeholder="event.name"
+                                    {{on "input" (fn this.setAlias index "property")}}
+                                />
+                                <Button @size="xs" @type="danger" @icon="trash" @helpText="Remove name" @onClick={{fn this.removeAlias index}} />
+                            </div>
+                        {{else}}
+                            <div class="fb-settings-empty">Shown under its flespi code.</div>
+                        {{/each}}
+                        <datalist id="flespi-event-properties">
+                            {{#each this.eventProperties as |property|}}
+                                <option value={{property}}></option>
+                            {{/each}}
+                        </datalist>
+                    </:default>
+                </Settings::Section>
+            </div>
+        </:body>
+        <:footer>
+            {{#if (not-eq this.ruleIndex null)}}
+                <Button @size="sm" @type="danger" @icon="trash" @text="Delete rule" @onClick={{this.removeRule}} @wrapperClass="mr-auto" data-test-flespi-rule-delete />
+            {{/if}}
+            <Button @size="sm" @text="Cancel" @onClick={{this.closeRule}} />
+            <Button @size="sm" @type="primary" @icon="check" @text="Apply" @disabled={{not this.ruleCanApply}} @onClick={{this.applyRule}} data-test-flespi-rule-apply />
+        </:footer>
+    </Sheet>
+{{/if}}
+
+{{#if this.commandDraft}}
+    <Sheet @title={{this.commandTitle}} @width="md" @onClose={{this.closeCommand}} class="flespi-settings-sheet" data-settings-ignore data-test-flespi-command-sheet>
+        <:body>
+            <div class="fb-settings-page-column is-sheet">
+                <Settings::Section>
+                    <Settings::Row @label="Device" @sub="The flespi device the command is for" @stacked={{true}}>
+                        <FlespiDeviceSelect @value={{this.commandDraft.device_id}} @onDeviceSelected={{this.setCommandDevice}} @placeholder="Choose a flespi device" class="w-full" />
+                    </Settings::Row>
+                    <Settings::Row @label="Command" @sub="Its flespi name, such as custom or output.set" @for="flespi-command-name">
+                        <input
+                            id="flespi-command-name"
+                            type="text"
+                            class="form-input flespi-mono"
+                            value={{this.commandDraft.name}}
+                            placeholder="custom"
+                            disabled={{not this.commandDraft.device_id}}
+                            {{on "input" (fn this.setCommandText "name")}}
+                            data-test-flespi-command-name
+                        />
+                    </Settings::Row>
+                    <Settings::Row @label="Properties" @sub="JSON, as flespi expects for this command" @stacked={{true}} @for="flespi-command-payload">
+                        <textarea
+                            id="flespi-command-payload"
+                            class="form-input flespi-mono"
+                            rows="4"
+                            placeholder={{this.payloadPlaceholder}}
+                            disabled={{not this.commandDraft.device_id}}
+                            value={{this.commandDraft.payload}}
+                            {{on "input" (fn this.setCommandText "payload")}}
+                            data-test-flespi-command-payload
+                        ></textarea>
+                    </Settings::Row>
+                    <Settings::Row @label="Wait for reply" @sub="Wait until the device confirms it got the command">
+                        <Toggle @isToggled={{this.commandDraft.wait_ack}} @onToggle={{this.toggleCommandAck}} @disabled={{not this.commandDraft.device_id}} aria-label="Wait for reply" />
+                    </Settings::Row>
+                </Settings::Section>
+            </div>
+        </:body>
+        <:footer>
+            {{#if (not-eq this.commandIndex null)}}
+                <Button @size="sm" @type="danger" @icon="trash" @text="Delete command" @onClick={{this.removeCommand}} @wrapperClass="mr-auto" data-test-flespi-command-delete />
+            {{/if}}
+            <Button @size="sm" @text="Cancel" @onClick={{this.closeCommand}} />
+            <Button @size="sm" @type="primary" @icon="check" @text="Apply" @disabled={{not this.commandCanApply}} @onClick={{this.applyCommand}} data-test-flespi-command-apply />
+        </:footer>
+    </Sheet>
+{{/if}}
