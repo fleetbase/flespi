@@ -18,13 +18,14 @@ export default class FlespiDeviceSelectComponent extends Component {
 
     constructor(owner, { value }) {
         super(...arguments);
-        this.selected = value;
+        this.selected = value && typeof value === 'object' ? value : null;
         this.getDevices.perform();
     }
 
     @task *getDevices() {
         try {
-            this.devices = yield this.flespi.getAllDevices();
+            this.devices = (yield this.flespi.getAllDevices()) ?? [];
+            this.selected = this.findDevice(this.args.value) ?? this.selected;
         } catch (error) {
             this.notifications.serverError(error);
         }
@@ -42,13 +43,12 @@ export default class FlespiDeviceSelectComponent extends Component {
         }
     }
 
-    findDevice(deviceId) {
-        return this.devices.find(({ id }) => {
-            if (typeof deviceId === 'string' || typeof deviceId === 'number') {
-                return id === deviceId;
-            }
+    findDevice(device) {
+        const deviceId = device && typeof device === 'object' ? device.id : device;
+        if (deviceId === null || deviceId === undefined || deviceId === '') {
+            return null;
+        }
 
-            return deviceId.id === id;
-        });
+        return (this.devices ?? []).find(({ id }) => String(id) === String(deviceId)) ?? null;
     }
 }

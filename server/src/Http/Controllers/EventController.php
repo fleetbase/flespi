@@ -2,135 +2,166 @@
 
 namespace Fleetbase\Flespi\Http\Controllers;
 
-use Fleetbase\FleetOps\Http\Controllers\FleetOpsController;
-use Fleetbase\FleetOps\Models\VehicleDeviceEvent;
+use Fleetbase\FleetOps\Models\DeviceEvent;
+use Fleetbase\FleetOps\Traits\AuthorizesMethods;
+use Fleetbase\Flespi\Support\FlespiDevices;
 use Fleetbase\Flespi\Support\Utils;
+use Fleetbase\Http\Controllers\Controller;
 use Fleetbase\Models\Setting;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
-class EventController extends FleetOpsController
+/**
+ * The flespi alarms of the signed-in company: Fleet-Ops device events whose provider is flespi,
+ * named and ranked by the company's event rules, until someone resolves them.
+ */
+class EventController extends Controller
 {
-    /**
-     * The resource to query.
-     *
-     * @var string
-     */
-    public $resource = 'vehicle_device_event';
+    use AuthorizesMethods;
+
+    /** The most alarms one page may hold. */
+    public const MAX_LIMIT = 200;
+
+    public function __construct()
+    {
+        $this->authorizeMethods([
+            'all'                        => ['list device-event', 'view device-event'],
+            'getFilterableEventCodes'    => ['list device-event', 'view device-event'],
+            'getFilterableEventsVehicle' => ['list device-event', 'view device-event'],
+            'getAllEventProperties'      => ['view telematics-settings', 'update telematics-settings'],
+            'resolveEvents'              => 'update device-event',
+        ]);
+    }
 
     /**
-     * Retrieves a paginated list of all vehicle device events.
+     * The open alarms, newest first, a page at a time.
      *
-     * @param Request $request the incoming HTTP request
-     *
-     * @return \Illuminate\Http\Response a paginated list of vehicle device events
+     * Filters: `code`, `vehicle` (a vehicle uuid), `created_at` (a date or "from,to"), `query`
+     * (the alarm's code, device or vehicle), `page`, `limit`.
      */
     public function all(Request $request)
     {
-        // set the default limit
-        $limit     = $request->input('limit', 20);
+        $limit     = max(1, min(static::MAX_LIMIT, (int) $request->input('limit', 50)));
         $code      = $request->input('code');
         $vehicle   = $request->input('vehicle');
         $createdAt = $request->input('created_at');
+        $search    = trim((string) $request->input('query', ''));
 
-        // parse created at filter into a date range
         if ($createdAt) {
             try {
                 $createdAt = Utils::dateRange($createdAt);
             } catch (\Throwable $e) {
-                // set created at to null
                 $createdAt = null;
             }
         }
 
-        // get events config
-        $eventSettings = Setting::lookupCompany('flespi.event_settings', []);
+        $query = $this->openEvents()->with(['device']);
 
-        /** @var \Illuminate\Pagination\LengthAwarePaginator $paginatedEvents */
-        $paginatedEvents = VehicleDeviceEvent::where(
-            function ($q) use ($code, $vehicle, $createdAt) {
-                $q->where('provider', 'flespi');
-                $q->whereNull('resolved_at');
+        if ($code !== null && $code !== '') {
+            $query->where('code', $code);
+        }
 
-                if ($code) {
-                    $q->where('code', $code);
-                }
+        if ($vehicle) {
+            $query->whereHas('device', fn (Builder $q) => $q->where('attachable_uuid', $vehicle));
+        }
 
-                if ($vehicle) {
-                    $q->whereHas('device', function ($q) use ($vehicle) {
-                        $q->where('vehicle_uuid', $vehicle);
-                    });
-                }
+        if ($createdAt) {
+            is_array($createdAt) ? $query->whereBetween('created_at', $createdAt) : $query->whereDate('created_at', $createdAt);
+        }
 
-                if ($createdAt) {
-                    if (is_array($createdAt)) {
-                        $q->whereBetween('created_at', $createdAt);
-                    } else {
-                        $q->whereDate('created_at', $createdAt);
-                    }
-                }
-            }
-        )->with(['device.vehicle'])->paginate($limit);
+        if ($search !== '') {
+            $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
+            $query->where(function (Builder $q) use ($like) {
+                $q->where('code', 'like', $like)
+                    ->orWhere('ident', 'like', $like)
+                    ->orWhereHas('device', fn (Builder $d) => $d->where('name', 'like', $like)->orWhere('device_id', 'like', $like));
+            });
+        }
 
-        // get the device events collection
-        $events = $paginatedEvents->getCollection();
+        $page   = $query->orderByDesc('created_at')->paginate($limit);
+        $rules  = Setting::lookupCompany('flespi.event_settings', []);
+        $events = $this->present($page->getCollection(), is_array($rules) ? $rules : []);
 
-        // map the config to each device event
-        $transformedEvents = $this->transformEventsUsingSettings($eventSettings, $events);
-
-        // set the transformed events back to the paginator
-        $paginatedEvents->setCollection($transformedEvents);
-
-        $this->resource::wrap($this->resourcePluralName);
-
-        return $this->resource::collection($paginatedEvents);
+        return response()->json([
+            'events' => $events->values(),
+            'meta'   => [
+                'current_page' => $page->currentPage(),
+                'last_page'    => $page->lastPage(),
+                'per_page'     => $page->perPage(),
+                'total'        => $page->total(),
+                'from'         => $page->firstItem(),
+                'to'           => $page->lastItem(),
+            ],
+        ]);
     }
 
     /**
-     * Transforms a collection of events using specified settings.
-     *
-     * @param array                          $eventSettings configuration settings for event transformation
-     * @param \Illuminate\Support\Collection $events        collection of events to transform
-     *
-     * @return \Illuminate\Support\Collection transformed collection of events
+     * Each event as the console shows it: its name and severity from the rules, its device and
+     * the vehicle that device is in.
      */
-    public function transformEventsUsingSettings(array $eventSettings, \Illuminate\Support\Collection $events): \Illuminate\Support\Collection
+    public function present(Collection $events, array $rules): Collection
     {
-        $transformedEvents = $events->map(function ($event) use ($eventSettings) {
-            // set default event
-            $event->event = $event->code;
+        $vehicles = [];
 
-            // set default severity
+        return $this->transformEventsUsingSettings($rules, $events)->map(function (DeviceEvent $event) use (&$vehicles) {
+            $device  = $event->device;
+            $key     = $device?->uuid ?? '';
+            $vehicle = $vehicles[$key] ??= FlespiDevices::vehicle($device);
+            $payload = (array) ($event->payload ?? []);
+
+            return [
+                'uuid'               => $event->uuid,
+                'public_id'          => $event->public_id,
+                'code'               => $event->code,
+                'event'              => $event->event,
+                'severity'           => (int) $event->severity,
+                'state'              => $event->state,
+                'reason'             => $event->reason,
+                'ident'              => $event->ident,
+                'speed'              => Utils::getFlespiEventProperty($payload, 'position.speed'),
+                'latitude'           => Utils::getFlespiEventProperty($payload, 'position.latitude'),
+                'longitude'          => Utils::getFlespiEventProperty($payload, 'position.longitude'),
+                'payload'            => $payload,
+                'transformedPayload' => $event->transformedPayload,
+                'rules'              => array_values($event->configs ?? []),
+                'occurred_at'        => optional($event->occurred_at)->toIso8601String(),
+                'created_at'         => optional($event->created_at)->toIso8601String(),
+                'device'             => $device ? ['uuid' => $device->uuid, 'public_id' => $device->public_id, 'name' => FlespiDevices::name($device), 'device_id' => $device->device_id] : null,
+                'vehicle'            => $vehicle ? ['uuid' => $vehicle->uuid, 'public_id' => $vehicle->public_id, 'name' => FlespiDevices::vehicleName($vehicle)] : null,
+            ];
+        });
+    }
+
+    /**
+     * Names and ranks events with the company's rules (`flespi.event_settings`): a rule whose
+     * matcher equals the event's property gives its severity (the last match wins) and its
+     * aliases, whose values replace the code as the event's name.
+     */
+    public function transformEventsUsingSettings(array $eventSettings, Collection $events): Collection
+    {
+        return $events->map(function ($event) use ($eventSettings) {
+            $payload         = (array) ($event->payload ?? []);
+            $event->event    = $event->code;
             $event->severity = 0;
-
-            // get configs
-            $event->configs = array_filter($eventSettings, function ($eventConfig) use ($event) {
+            $event->configs  = array_values(array_filter($eventSettings, function ($eventConfig) use ($payload) {
                 $matcher = data_get($eventConfig, 'matcher');
-
-                // check if event has match for config
-                if (is_array($matcher)) {
-                    $key   = data_get($matcher, 'key');
-                    $value = (string) data_get($matcher, 'value');
-
-                    return Utils::getFlespiEventPropertyAsString($event->payload, $key) === $value;
+                if (!is_array($matcher) || !data_get($matcher, 'key')) {
+                    return false;
                 }
 
-                return false;
-            });
+                return Utils::getFlespiEventPropertyAsString($payload, data_get($matcher, 'key')) === (string) data_get($matcher, 'value');
+            }));
 
-            // set severity using last event config
             if (!empty($event->configs) && $lastEventConfig = Arr::last($event->configs)) {
-                $event->severity = data_get($lastEventConfig, 'severity', 0);
+                $event->severity = (int) data_get($lastEventConfig, 'severity', 0);
             }
 
-            // transform payload using configs
             $eventValues        = [];
-            $transformedPayload = data_get($event, 'payload', []);
+            $transformedPayload = $payload;
             foreach ($event->configs as $eventConfig) {
-                $aliases = data_get($eventConfig, 'aliases', []);
-
-                foreach ($aliases as $alias) {
+                foreach ((array) data_get($eventConfig, 'aliases', []) as $alias) {
                     $aliasProperty = data_get($alias, 'property');
                     $aliasValue    = data_get($alias, 'value');
 
@@ -138,92 +169,93 @@ class EventController extends FleetOpsController
                         $eventValues[] = $aliasValue;
                     }
 
-                    $transformedPayload[$aliasProperty] = $aliasValue;
+                    if ($aliasProperty) {
+                        $transformedPayload[$aliasProperty] = $aliasValue;
+                    }
                 }
             }
             $event->transformedPayload = $transformedPayload;
 
-            // set the alias values to the event
             if ($eventValues) {
                 $event->event = implode(', ', $eventValues);
             }
 
             return $event;
         });
-
-        return $transformedEvents;
     }
 
     /**
-     * Resolves specified vehicle device events.
-     *
-     * @param Request $request the incoming HTTP request containing events and comment
-     *
-     * @return \Illuminate\Http\Response response indicating the result of the operation
+     * Resolves alarms of the company, with an optional note kept on each.
      */
     public function resolveEvents(Request $request)
     {
-        $events  = $request->inputArray('events');
+        $events  = array_filter((array) $request->input('events', []), 'is_string');
         $comment = $request->input('comment');
 
-        $result = VehicleDeviceEvent::whereIn('uuid', $events)->update([
+        if (empty($events)) {
+            return response()->error('Choose the alarms to resolve.');
+        }
+
+        $result = $this->openEvents()->whereIn('uuid', $events)->update([
             'resolved_at' => now(),
-            'comment'     => $comment,
+            'comment'     => is_string($comment) ? mb_substr($comment, 0, 2000) : null,
         ]);
 
         return response()->json(['result' => $result]);
     }
 
     /**
-     * Retrieves a list of distinct event codes.
-     *
-     * @return \Illuminate\Http\Response list of distinct event codes
+     * The codes the company's open alarms have, for the Code filter.
      */
     public function getFilterableEventCodes()
     {
-        return VehicleDeviceEvent::selectRaw('distinct(code)')->get()->pluck('code');
+        return response()->json($this->openEvents()->whereNotNull('code')->distinct()->orderBy('code')->pluck('code')->values());
     }
 
     /**
-     * Retrieves a list of distinct vehicle device UUIDs.
-     *
-     * @return \Illuminate\Http\Response list of distinct vehicle device UUIDs
+     * The vehicles the company's open alarms came from, for the Vehicle filter.
      */
     public function getFilterableEventsVehicle()
     {
-        return VehicleDeviceEvent::selectRaw('distinct(vehicle_device_uuid)')->get()->pluck('vehicle_device_uuid');
+        $deviceUuids = $this->openEvents()->distinct()->pluck('device_uuid');
+        $devices     = FlespiDevices::query()->whereIn('uuid', $deviceUuids)->get();
+
+        return response()->json($devices->map(fn ($device) => FlespiDevices::vehicle($device))->filter()->unique('uuid')->map(fn ($vehicle) => [
+            'uuid'      => $vehicle->uuid,
+            'public_id' => $vehicle->public_id,
+            'name'      => FlespiDevices::vehicleName($vehicle),
+        ])->values());
     }
 
     /**
-     * Retrieves all unique properties from vehicle device events.
-     *
-     * @return \Illuminate\Http\Response list of all unique event properties
+     * The message properties the company's flespi devices have sent, for the rule editor.
+     * Read from the latest messages only: a payload holds every property its device sends.
      */
     public function getAllEventProperties()
     {
-        $companyUuid = session('company');
-        if (!$companyUuid) {
+        if (!session('company')) {
             return response()->error('No company context provided');
         }
 
-        $query = 'SELECT DISTINCT JSON_UNQUOTE(JSON_KEYS(e.payload)) AS `key`
-              FROM vehicle_device_events e
-              INNER JOIN vehicle_devices d ON e.vehicle_device_uuid = d.uuid
-              INNER JOIN vehicles v ON d.vehicle_uuid = v.uuid
-              WHERE v.company_uuid = :companyUuid';
+        $keys = DeviceEvent::where('company_uuid', session('company'))
+            ->where('provider', FlespiDevices::PROVIDER)
+            ->latest()
+            ->limit(500)
+            ->pluck('payload')
+            ->flatMap(fn ($payload) => is_array($payload) ? array_keys($payload) : [])
+            ->unique()
+            ->sort()
+            ->values();
 
-        $results = DB::select($query, ['companyUuid' => $companyUuid]);
+        return response()->json($keys);
+    }
 
-        $allKeys = [];
-        foreach ($results as $result) {
-            $keys = json_decode($result->key);
-            if (is_array($keys)) {
-                $allKeys = array_merge($allKeys, $keys);
-            }
-        }
-
-        $uniqueKeys = array_values(array_unique($allKeys));
-
-        return response()->json($uniqueKeys);
+    /** The company's flespi events nobody has resolved yet. */
+    protected function openEvents(): Builder
+    {
+        return DeviceEvent::query()
+            ->where('company_uuid', session('company'))
+            ->where('provider', FlespiDevices::PROVIDER)
+            ->whereNull('resolved_at');
     }
 }

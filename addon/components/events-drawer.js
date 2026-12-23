@@ -1,165 +1,106 @@
-import { isArray } from '@ember/array';
-import { action, get } from '@ember/object';
-import { inject as service } from '@ember/service';
-import { classify } from '@ember/string';
-import { isBlank } from '@ember/utils';
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { format } from 'date-fns';
+import { inject as service } from '@ember/service';
+import { action } from '@ember/object';
+import { isArray } from '@ember/array';
+import { later, cancel } from '@ember/runloop';
+import { task, timeout } from 'ember-concurrency';
+import { format, isValid } from 'date-fns';
 import TableCellEventWithSeverityComponent from './table/cell/event-with-severity';
+import groupReadings from '../utils/group-readings';
 
-const createFlespiEventObject = (event) => {
+const NAMESPACE = 'flespi/int/v1';
+const TAB = 'Flespi Events';
+const MARKER = 'flespi-alarm';
+export const PAGE_SIZES = [50, 100, 150, 200];
+
+function when(value) {
+    const date = value ? new Date(value) : null;
+    return date && isValid(date) ? format(date, 'dd MMM HH:mm') : '';
+}
+
+function toAlarm(event) {
+    const latitude = Number(event.latitude);
+    const longitude = Number(event.longitude);
+    const hasPosition = Number.isFinite(latitude) && Number.isFinite(longitude) && !(latitude === 0 && longitude === 0);
+
     return {
-        uuid: event.id,
-        name: event.event,
-        device_name: event.payload['device.name'],
-        speed: event.payload['position.speed'],
-        timestamp: format(new Date(event.created_at), 'yyyy-MM-dd HH:mm'),
         ...event,
+        id: event.uuid,
+        name: event.event || event.code || 'Message',
+        vehicleName: event.vehicle?.name ?? '',
+        deviceName: event.device?.name ?? event.ident ?? '',
+        speedText: event.speed === null || event.speed === undefined || event.speed === '' ? '' : `${Math.round(Number(event.speed))} km/h`,
+        time: when(event.occurred_at || event.created_at),
+        hasPosition,
+        latitude,
+        longitude,
+        checked: false,
     };
-};
+}
 
 /**
- * Represents a live map drawer event listing component.
- * This component is responsible for displaying and interacting with a list of drivers on a live map.
- *
- * @extends Component
+ * Fleet-Ops › Map › Scope › Flespi Events: the organization's open flespi alarms, named and ranked by
+ * its event rules. Filters sit in the Scope header; an alarm opens in a sheet over the map, can be shown
+ * on the map, and one or many are resolved with a note.
  */
 export default class EventsDrawerComponent extends Component {
-    /**
-     * Fetch wrapper service
-     *
-     * @service
-     * @memberof EventsDrawerComponent
-     */
     @service fetch;
-
-    /**
-     * Modals manager service
-     *
-     * @service
-     * @memberof EventsDrawerComponent
-     */
-    @service modalsManager;
-
-    /**
-     * Notifications service
-     *
-     * @service
-     * @memberof EventsDrawerComponent
-     */
     @service notifications;
+    @service abilities;
+    @service mapDrawer;
+    @service mapManager;
 
-    /**
-     * The list of drivers to display, tracked for reactivity.
-     * @tracked
-     */
-    @tracked events = [];
+    pageSizes = PAGE_SIZES;
 
-    /**
-     * The internal list of drivers used for searching, tracked for reactivity.
-     * @tracked
-     */
-    @tracked _events = [];
-
-    /**
-     * The current search query, tracked for reactivity.
-     * @tracked
-     */
+    @tracked alarms = [];
+    @tracked meta = {};
+    @tracked page = 1;
+    @tracked limit = 50;
     @tracked query = '';
-
-    /**
-     * The table component reference, tracked for reactivity.
-     * @tracked
-     */
+    @tracked code = null;
+    @tracked vehicle = null;
+    @tracked createdAt = null;
+    @tracked codes = [];
+    @tracked vehicles = [];
     @tracked table = null;
 
-    /**
-     * The pagination page.
-     * @tracked
-     */
-    @tracked page = 1;
+    /** The alarm open in the details sheet, and the alarms being resolved. */
+    @tracked openAlarm = null;
+    @tracked resolving = null;
+    @tracked comment = '';
 
-    @tracked limit = 50;
+    pinnedAt = null;
+    unpinTimer = null;
 
-    /**
-     * The meta for pagination from response.
-     * @tracked
-     */
-    @tracked meta = {};
-
-    /**
-     * Event codes to filter by.
-     * @tracked
-     */
-    @tracked filterableCodes = [];
-    @tracked filterParams = {};
-    @tracked filterCode;
-    @tracked filterVehicle;
-    @tracked filterCreatedAt;
-
-    /**
-     * The configuration for table columns including details like label, valuePath, and cellComponent,
-     * tracked for reactivity.
-     * @tracked
-     */
-    @tracked columns = [
+    columns = [
         {
-            label: 'Event',
+            label: 'Alarm',
             valuePath: 'name',
-            width: '120px',
+            width: '200px',
             cellComponent: TableCellEventWithSeverityComponent,
-            onClick: this.viewEventDetails,
+            onClick: this.viewAlarm,
         },
-        {
-            label: 'Vehicle',
-            valuePath: 'device.vehicle.display_name',
-            width: '100px',
-        },
-        {
-            label: 'Timestamp',
-            valuePath: 'timestamp',
-            width: '90px',
-            wrapperClass: 'flex items-center justify-end',
-        },
-        {
-            label: 'Speed',
-            valuePath: 'speed',
-            width: '80px',
-        },
-        {
-            label: 'State',
-            valuePath: 'state',
-            width: '80px',
-        },
-        {
-            label: 'Severity',
-            valuePath: 'severity',
-            width: '80px',
-        },
+        { label: 'Vehicle', valuePath: 'vehicleName', width: '150px' },
+        { label: 'Device', valuePath: 'deviceName', width: '150px' },
+        { label: 'Speed', valuePath: 'speedText', width: '90px' },
+        { label: 'State', valuePath: 'state', width: '100px' },
+        { label: 'Time', valuePath: 'time', width: '110px' },
         {
             label: '',
             cellComponent: 'table/cell/dropdown',
             ddButtonText: false,
             ddButtonIcon: 'ellipsis-h',
             ddButtonIconPrefix: 'fas',
-            ddMenuLabel: 'Event Actions',
+            ddMenuLabel: 'Alarm actions',
             cellClassNames: 'overflow-visible',
             wrapperClass: 'flex items-center justify-end mx-2',
-            width: '10%',
+            renderInPlace: false,
+            width: '60px',
             actions: [
-                {
-                    label: 'Resolve event...',
-                    fn: this.resolveEvents,
-                },
-                {
-                    label: 'View event details...',
-                    fn: this.viewEventDetails,
-                },
-                {
-                    label: 'Locate event...',
-                    fn: this.locateEvent,
-                },
+                { label: 'View alarm', fn: this.viewAlarm },
+                { label: 'Show on map', fn: this.showOnMap, isVisible: (alarm) => alarm.hasPosition },
+                { label: 'Resolve…', fn: this.resolveOne, permission: 'fleet-ops update device-event' },
             ],
             sortable: false,
             filterable: false,
@@ -168,212 +109,188 @@ export default class EventsDrawerComponent extends Component {
         },
     ];
 
-    /**
-     * Initializes the component with drivers passed in from `this.args` and sets up the live map reference.
-     */
     constructor() {
         super(...arguments);
-        this.liveMap = this.args.liveMap;
-        this.fetchAllEvents();
-        this.fetchEventCodes();
+        this.load.perform();
+        this.loadFilters.perform();
     }
 
-    /**
-     * Handle page change event.
-     *
-     * @param {Number} page
-     * @memberof EventsDrawerComponent
-     */
-    @action onPageChange(page) {
+    willDestroy() {
+        super.willDestroy(...arguments);
+        cancel(this.unpinTimer);
+        this.unpin();
+    }
+
+    get canResolve() {
+        return this.abilities.can('fleet-ops update device-event');
+    }
+
+    get selected() {
+        return this.alarms.filter((alarm) => alarm.checked);
+    }
+
+    get total() {
+        return this.meta?.total ?? this.alarms.length;
+    }
+
+    /** Sheets go on the canvas: the drawer's blurred panel would hold a fixed sheet inside it. */
+    get sheetHost() {
+        return document.querySelector('.fb-canvas') ?? document.body;
+    }
+
+    get openReadings() {
+        return this.openAlarm ? groupReadings(this.openAlarm.payload) : [];
+    }
+
+    get openRules() {
+        return (this.openAlarm?.rules ?? []).map((rule) => `${rule.matcher?.key} = ${rule.matcher?.value}`);
+    }
+
+    get resolveTitle() {
+        const count = this.resolving?.length ?? 0;
+        return count === 1 ? `Resolve ${this.resolving[0].name}` : `Resolve ${count} alarms`;
+    }
+
+    get filterParams() {
+        const params = { page: this.page, limit: this.limit };
+        if (this.query) {
+            params.query = this.query;
+        }
+        if (this.code) {
+            params.code = this.code;
+        }
+        if (this.vehicle) {
+            params.vehicle = this.vehicle.uuid;
+        }
+        if (this.createdAt) {
+            params.created_at = this.createdAt;
+        }
+        return params;
+    }
+
+    @task({ restartable: true }) *load() {
+        try {
+            const { events, meta } = yield this.fetch.get('events', this.filterParams, { namespace: NAMESPACE });
+            this.alarms = isArray(events) ? events.map(toAlarm) : [];
+            this.meta = meta ?? {};
+            this.mapDrawer.setCount?.(TAB, this.total);
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @task *loadFilters() {
+        try {
+            const [codes, vehicles] = yield Promise.all([this.fetch.get('events/codes', {}, { namespace: NAMESPACE }), this.fetch.get('events/vehicle', {}, { namespace: NAMESPACE })]);
+            this.codes = isArray(codes) ? codes : [];
+            this.vehicles = isArray(vehicles) ? vehicles : [];
+        } catch {
+            this.codes = [];
+            this.vehicles = [];
+        }
+    }
+
+    @task({ restartable: true }) *search(event) {
+        this.query = event.target.value;
+        yield timeout(300);
+        this.page = 1;
+        yield this.load.perform();
+    }
+
+    @task *resolve() {
+        const events = (this.resolving ?? []).map((alarm) => alarm.uuid);
+        try {
+            yield this.fetch.post('events/resolve', { events, comment: this.comment.trim() || null }, { namespace: NAMESPACE });
+            this.notifications.success(events.length === 1 ? 'Alarm resolved.' : `${events.length} alarms resolved.`);
+            if (this.openAlarm && events.includes(this.openAlarm.uuid)) {
+                this.closeAlarm();
+            }
+            this.closeResolve();
+            this.load.perform();
+            this.loadFilters.perform();
+        } catch (error) {
+            this.notifications.serverError(error);
+        }
+    }
+
+    @action setCode(code) {
+        this.code = code || null;
+        this.page = 1;
+        this.load.perform();
+    }
+
+    @action setVehicle(vehicle) {
+        this.vehicle = vehicle || null;
+        this.page = 1;
+        this.load.perform();
+    }
+
+    @action setCreatedAt({ formattedDate }) {
+        const range = isArray(formattedDate) ? formattedDate.filter(Boolean) : formattedDate;
+        this.createdAt = isArray(range) ? (range.length ? range.join(',') : null) : range || null;
+        this.page = 1;
+        this.load.perform();
+    }
+
+    @action setLimit(event) {
+        this.limit = Number(event.target.value) || 50;
+        this.page = 1;
+        this.load.perform();
+    }
+
+    @action changePage(page) {
         this.page = page;
-        this.fetchAllEvents({ page, ...this.getFilterParams() });
+        this.load.perform();
     }
 
-    /**
-     * Handle change event.
-     *
-     * @param {Number} limit
-     */
-    @action onLimitChange(limit) {
-        this.limit = limit;
-        this.fetchAllEvents({ limit, page: 1, ...this.getFilterParams() });
+    @action viewAlarm(alarm) {
+        this.openAlarm = alarm;
     }
 
-    @action onFilterChange(param, value) {
-        // set tracked param
-        const trackedParamName = `filter${classify(param)}`;
-        this[trackedParamName] = value;
-
-        // Update filter params object
-        const filterParams = {
-            ...this.filterParams,
-            [param]: value,
-        };
-
-        // Filter empty/null values from params
-        Object.keys(filterParams).forEach((key) => {
-            if (isBlank(filterParams[key])) {
-                delete filterParams[key];
-            }
-        });
-
-        // Refetch
-        this.filterParams = filterParams;
-        this.fetchAllEvents(filterParams);
+    @action closeAlarm() {
+        this.openAlarm = null;
     }
 
-    getFilterParams() {
-        const filterParams = this.filterParams;
-
-        // Filter empty/null values from params
-        Object.keys(filterParams).forEach((key) => {
-            if (isBlank(filterParams[key])) {
-                delete filterParams[key];
-            }
-        });
-
-        return filterParams;
+    @action resolveOne(alarm) {
+        this.resolving = [alarm];
+        this.comment = '';
     }
 
-    @action setVehicleFilter(vehicle) {
-        this.filterVehicle = vehicle;
-
-        if (!vehicle) {
-            this.onFilterChange('vehicle', null);
+    @action resolveSelected() {
+        if (this.selected.length) {
+            this.resolving = [...this.selected];
+            this.comment = '';
         }
     }
 
-    @action setCreatedAtFilter({ formattedDate }) {
-        this.onFilterChange('created_at', formattedDate);
+    @action closeResolve() {
+        this.resolving = null;
+        this.comment = '';
     }
 
-    /**
-     * Fetch all flespi device events
-     *
-     * @param {Object} [params={}]
-     * @return {Promise}
-     * @memberof EventsDrawerComponent
-     */
-    fetchAllEvents(params = {}) {
-        return this.fetch.get('events', params, { namespace: 'flespi/int/v1' }).then(this.setEvents.bind(this));
+    @action setComment(event) {
+        this.comment = event.target.value;
     }
 
-    fetchEventCodes() {
-        return this.fetch.get('events/codes', {}, { namespace: 'flespi/int/v1' }).then((codes) => {
-            this.filterableCodes = codes;
-        });
-    }
-
-    /**
-     * Set the events to the tracked properties.
-     *
-     * @param {Array} [events=[]]
-     * @return {Array}
-     * @memberof EventsDrawerComponent
-     */
-    setEvents({ vehicle_device_events, meta }) {
-        this.meta = meta;
-
-        if (isArray(vehicle_device_events)) {
-            const eventsObjects = vehicle_device_events.map(createFlespiEventObject);
-
-            this.events = eventsObjects;
-            this._events = eventsObjects;
-        }
-
-        return vehicle_device_events;
-    }
-
-    /**
-     * Filters the drivers list based on a query.
-     *
-     * @param {string} query - The query string to filter the drivers list.
-     */
-    search(query) {
-        if (typeof query !== 'string' && !isBlank(query)) {
+    /** Flies to where the alarm happened and pins it there for a minute. */
+    @action showOnMap(alarm) {
+        if (!alarm?.hasPosition) {
             return;
         }
-
-        this.events = [
-            ...this._events.filter((event) => {
-                const searchString = `${get(event, 'name')} ${get(event, 'device.device_name')} ${get(event, 'device.vehicle.display_name')} ${get(event, 'ident')}`;
-                return typeof searchString === 'string' && searchString.toLowerCase().includes(query.toLowerCase());
-            }),
-        ];
+        this.unpin();
+        const options = this.mapManager.pinOptions?.({ waypointLabel: '!', waypointColor: '#dc2626', caption: alarm.name }) ?? { title: alarm.name };
+        this.mapManager.addMarker(MARKER, alarm.latitude, alarm.longitude, { ...options, title: alarm.name, zIndexOffset: 1000 });
+        this.mapManager.setMarkerCaption?.(MARKER, { title: alarm.name, line: [alarm.vehicleName, alarm.time].filter(Boolean).join(' · '), tone: 'critical' });
+        this.mapManager.flyTo(alarm.latitude, alarm.longitude, 16);
+        this.pinnedAt = alarm.uuid;
+        cancel(this.unpinTimer);
+        this.unpinTimer = later(this, this.unpin, 60000);
     }
 
-    /**
-     * Action to perform a search based on the input event's value.
-     *
-     * @param {Event} event - The input event containing the search value.
-     */
-    @action performSearch({ target: { value } }) {
-        this.search(value);
-    }
-
-    /**
-     * Action to perform a comment based on the input event's value.
-     *
-     * @param {Event} event - The input event containing the comment value.
-     */
-    @action resolveEvents(event) {
-        let events = [];
-
-        if (isArray(event)) {
-            events = event.map(({ uuid }) => uuid);
-        } else {
-            events = [event.uuid];
+    unpin() {
+        if (this.pinnedAt) {
+            this.mapManager.removeMarker?.(MARKER);
+            this.pinnedAt = null;
         }
-
-        this.modalsManager.show('modals/comment-form', {
-            title: 'Close Events',
-            acceptButtonText: 'Close Events',
-            acceptButtonIcon: 'check',
-            comment: null,
-            confirm: (modal) => {
-                modal.startLoading();
-                // get required input
-                const comment = modal.getOption('comment');
-
-                // send comment to mark as resolved
-                return this.fetch
-                    .post('events/resolve', { comment, events }, { namespace: 'flespi/int/v1' })
-                    .then(() => {
-                        this.notifications.success('Events resolved and closed.');
-                        this.fetchAllEvents({ page: 1 });
-                    })
-                    .catch((error) => {
-                        this.notifications.serverError(error);
-                    });
-            },
-        });
-    }
-
-    /**
-     * Action to perform a comment based on the input event's value.
-     *
-     * @param {Event} event - The input event containing the detail value.
-     */
-    @action viewEventDetails(event) {
-        this.modalsManager.show('modals/event-detail', {
-            title: 'Event detail',
-            hideDeclineButton: true,
-            acceptButtonText: 'Done',
-            acceptButtonIcon: 'check',
-            event,
-        });
-    }
-
-    @action locateEvent(event) {
-        const { leafletMap } = this.liveMap;
-        const coordinates = event.location.coordinates.reverse();
-        const icon = L.divIcon({ className: 'flespi-event-marker', iconSize: [18, 18] });
-        const marker = L.marker(coordinates, { title: event.code, icon });
-        // add marker to map
-        marker.addTo(leafletMap);
-        // bind tooltop to marker
-        marker.bindTooltip(event.code).openTooltip();
-        // fly to the event position
-        leafletMap.flyTo(coordinates);
     }
 }
